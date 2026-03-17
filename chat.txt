@@ -1,0 +1,6 @@
+hi	hello
+hello	hi there
+how are you	i am fine
+what is your name	i am chatbot
+bye	goodbye
+thanks	you are welcome
