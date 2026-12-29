@@ -1,0 +1,101 @@
+{
+  "fields": [
+    {
+      "key": "urls",
+      "type": "textarea",
+      "label": "Websites to check",
+      "help": "One address per line.",
+      "required": true,
+      "placeholder": "https://example.com",
+      "max_length": 5000
+    },
+    {
+      "key": "timeout_seconds",
+      "type": "number",
+      "label": "Seconds to wait before a site counts as down",
+      "default": 15,
+      "min": 2,
+      "max": 60
+    },
+    {
+      "key": "channel",
+      "type": "select",
+      "label": "Send messages to",
+      "required": true,
+      "default": "none",
+      "options": [
+        {
+          "value": "none",
+          "label": "Nowhere, only show it in the run"
+        },
+        {
+          "value": "telegram",
+          "label": "Telegram"
+        },
+        {
+          "value": "discord",
+          "label": "Discord"
+        },
+        {
+          "value": "slack",
+          "label": "Slack"
+        }
+      ]
+    },
+    {
+      "key": "telegram_bot_token",
+      "type": "credentials",
+      "label": "Telegram bot token",
+      "help": "Message @BotFather on Telegram and send /newbot to get one.",
+      "required": true,
+      "integration": "telegram",
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "telegram"
+        ]
+      }
+    },
+    {
+      "key": "telegram_chat_id",
+      "type": "text",
+      "label": "Telegram chat ID",
+      "help": "Your chat, group or @channel. Message @userinfobot to see your own ID.",
+      "required": true,
+      "placeholder": "123456789 or @mychannel",
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "telegram"
+        ]
+      }
+    },
+    {
+      "key": "discord_webhook_url",
+      "type": "credentials",
+      "label": "Discord webhook URL",
+      "help": "In Discord: Channel settings, Integrations, Webhooks, Copy webhook URL.",
+      "required": true,
+      "integration": "discord",
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "discord"
+        ]
+      }
+    },
+    {
+      "key": "slack_webhook_url",
+      "type": "secret",
+      "label": "Slack webhook URL",
+      "help": "Create a Slack app, turn on Incoming Webhooks, then copy the URL.",
+      "required": true,
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "slack"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "uptime-monitor",
+  "name": "Website Uptime Monitor",
+  "summary": "Check your websites and get a message when one goes down or recovers.",
+  "description": "Checks a list of web addresses on a schedule. It alerts you only when something changes, so one outage means one message, not fifty. Needs no accounts if you only want the report in your run history.",
+  "category": "devops",
+  "tags": [
+    "uptime",
+    "monitoring",
+    "website",
+    "alerts"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "globe",
+      "label": "Your websites"
+    },
+    {
+      "icon": "activity",
+      "label": "Check status and speed"
+    },
+    {
+      "icon": "bell",
+      "label": "Alert on change"
+    }
+  ],
+  "what_it_does": [
+    "Checks up to 50 web addresses",
+    "Measures response time",
+    "Alerts when a site goes down, and again when it recovers"
+  ],
+  "how_it_works": [
+    "Each run requests every address with a time limit.",
+    "The result is compared with the last run, stored in state.json.",
+    "A message goes out only for sites whose status changed."
+  ],
+  "prerequisites": [],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "telegram",
+      "discord",
+      "slack"
+    ]
+  },
+  "permissions": [],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "30_minutes",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "notify"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "Website addresses are saved in config.json in your repository. Use a private repository if they are not public."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "Telegram answered with HTTP 400 or 403",
+      "fix": "Send your bot a message first, or add it to the group, then check the chat ID."
+    },
+    {
+      "problem": "Discord or Slack answered with HTTP 404",
+      "fix": "The webhook was deleted. Create a new one and update the automation."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

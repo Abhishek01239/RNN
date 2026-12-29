@@ -1,0 +1,65 @@
+{
+  "fields": [
+    {
+      "key": "csv_file",
+      "type": "file",
+      "label": "CSV file",
+      "accept": ".csv,text/csv"
+    },
+    {
+      "key": "csv_url",
+      "type": "text",
+      "label": "Or a link to the CSV",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "text_column",
+      "type": "text",
+      "label": "Column with the text",
+      "required": true
+    },
+    {
+      "key": "labels",
+      "type": "textarea",
+      "label": "Labels",
+      "help": "One per line.",
+      "required": true,
+      "placeholder": "Praise\nBug report\nQuestion"
+    },
+    {
+      "key": "max_rows",
+      "type": "number",
+      "label": "Most rows to label",
+      "default": 500,
+      "min": 1,
+      "max": 5000
+    },
+    {
+      "key": "ai_base_url",
+      "type": "text",
+      "label": "AI provider address",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
+      "required": true,
+      "default": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "ai_model",
+      "type": "text",
+      "label": "AI model",
+      "help": "The exact model name from your provider's model list.",
+      "required": true,
+      "placeholder": "Copy it from your provider"
+    },
+    {
+      "key": "ai_api_key",
+      "type": "credentials",
+      "label": "AI API key",
+      "help": "Create this in your AI provider's console.",
+      "required": true,
+      "integration": "openai_compatible"
+    }
+  ]
+}

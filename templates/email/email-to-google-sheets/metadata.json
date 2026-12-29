@@ -1,0 +1,107 @@
+{
+  "id": "email-to-google-sheets",
+  "name": "Email to Google Sheets",
+  "summary": "Log matching emails as rows in a spreadsheet.",
+  "description": "Adds the date, sender, subject and text of each matching email to a Google Sheet. You can also pick out values, such as an order number.",
+  "category": "email",
+  "tags": [
+    "email",
+    "google sheets",
+    "gmail",
+    "orders"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "intermediate",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "mail",
+      "label": "Matching email"
+    },
+    {
+      "icon": "scissors",
+      "label": "Pick out values"
+    },
+    {
+      "icon": "table",
+      "label": "New sheet row"
+    }
+  ],
+  "what_it_does": [
+    "Logs date, sender, subject and message",
+    "Pulls out values that follow a label, such as Order:",
+    "Adds each email once"
+  ],
+  "how_it_works": [
+    "New emails that match your filters are read.",
+    "Values after your labels are picked out.",
+    "Rows are added as plain text."
+  ],
+  "prerequisites": [
+    "A Google Cloud service account with the Sheets API enabled. It is free for normal use.",
+    "An email account with IMAP and an app password."
+  ],
+  "integrations": {
+    "required": [
+      "google_sheets"
+    ],
+    "optional": [
+      "gmail"
+    ]
+  },
+  "permissions": [
+    "Email: read messages in one folder",
+    "Google Sheets: read and write only the sheets you share with the service account"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "hourly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "mailbox_tools",
+    "sheets"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "Emails are written as plain text, so a sender cannot plant a formula in your sheet."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The mail server refused the login",
+      "fix": "Use an app password, and check that IMAP access is on in your mail settings."
+    },
+    {
+      "problem": "Google Sheets answered with HTTP 403",
+      "fix": "Share the spreadsheet with the service account's client_email as an Editor, and enable the Google Sheets API in its project."
+    },
+    {
+      "problem": "Google Sheets answered with HTTP 400",
+      "fix": "The tab name does not match. Copy it exactly from the bottom of the spreadsheet."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

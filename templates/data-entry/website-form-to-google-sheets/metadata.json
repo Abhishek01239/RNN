@@ -1,0 +1,100 @@
+{
+  "id": "website-form-to-google-sheets",
+  "name": "Website Form to Google Sheets",
+  "summary": "Collect form submissions into a spreadsheet, without duplicates.",
+  "description": "Adds each new form submission as a spreadsheet row. It can read submissions from your form service's JSON API on a schedule, or receive them one at a time from your own server.",
+  "category": "data-entry",
+  "tags": [
+    "google sheets",
+    "forms",
+    "leads",
+    "spreadsheet"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "intermediate",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "form",
+      "label": "Form submission"
+    },
+    {
+      "icon": "filter",
+      "label": "Skip duplicates"
+    },
+    {
+      "icon": "table",
+      "label": "New sheet row"
+    }
+  ],
+  "what_it_does": [
+    "Adds one row per submission",
+    "Matches fields to your column headings",
+    "Skips submissions it has already saved"
+  ],
+  "how_it_works": [
+    "Submissions come from a JSON API, or from a GitHub repository_dispatch event with type form-submission.",
+    "Each one is matched to the headings in the first row.",
+    "New rows are added as plain text, and their IDs are remembered."
+  ],
+  "prerequisites": [
+    "A Google Cloud service account with the Sheets API enabled. It is free for normal use.",
+    "A form service with a JSON API, or a server that can call the GitHub API."
+  ],
+  "integrations": {
+    "required": [
+      "google_sheets"
+    ],
+    "optional": []
+  },
+  "permissions": [
+    "Google Sheets: read and write only the sheets you share with the service account"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": "form-submission"
+  },
+  "default_schedule": "15_minutes",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "sheets"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "Submissions are written as plain text, so a visitor cannot plant a formula in your sheet.",
+    "Never call the GitHub API from browser code: that would publish your token. Send events from a server."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "Google Sheets answered with HTTP 403",
+      "fix": "Share the spreadsheet with the service account's client_email as an Editor, and enable the Google Sheets API in its project."
+    },
+    {
+      "problem": "Google Sheets answered with HTTP 400",
+      "fix": "The tab name does not match. Copy it exactly from the bottom of the spreadsheet."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

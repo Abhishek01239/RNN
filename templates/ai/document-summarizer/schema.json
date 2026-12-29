@@ -1,0 +1,69 @@
+{
+  "fields": [
+    {
+      "key": "document_file",
+      "type": "file",
+      "label": "Document",
+      "accept": ".pdf,.txt,.md"
+    },
+    {
+      "key": "document_url",
+      "type": "text",
+      "label": "Or a link to the document",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "length",
+      "type": "select",
+      "label": "Length",
+      "default": "medium",
+      "options": [
+        {
+          "value": "short",
+          "label": "Short: 3 points"
+        },
+        {
+          "value": "medium",
+          "label": "Medium: about 8 points"
+        },
+        {
+          "value": "detailed",
+          "label": "Detailed: a section per topic"
+        }
+      ]
+    },
+    {
+      "key": "language",
+      "type": "text",
+      "label": "Language of the summary",
+      "default": "English"
+    },
+    {
+      "key": "ai_base_url",
+      "type": "text",
+      "label": "AI provider address",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
+      "required": true,
+      "default": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "ai_model",
+      "type": "text",
+      "label": "AI model",
+      "help": "The exact model name from your provider's model list.",
+      "required": true,
+      "placeholder": "Copy it from your provider"
+    },
+    {
+      "key": "ai_api_key",
+      "type": "credentials",
+      "label": "AI API key",
+      "help": "Create this in your AI provider's console.",
+      "required": true,
+      "integration": "openai_compatible"
+    }
+  ]
+}

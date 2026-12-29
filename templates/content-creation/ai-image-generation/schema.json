@@ -1,0 +1,72 @@
+{
+  "fields": [
+    {
+      "key": "prompts",
+      "type": "textarea",
+      "label": "Image prompts",
+      "help": "One per line.",
+      "required": true,
+      "max_length": 10000
+    },
+    {
+      "key": "style",
+      "type": "text",
+      "label": "Style for every image",
+      "placeholder": "Flat illustration, soft colors"
+    },
+    {
+      "key": "size",
+      "type": "select",
+      "label": "Size",
+      "default": "1024x1024",
+      "options": [
+        {
+          "value": "1024x1024",
+          "label": "Square"
+        },
+        {
+          "value": "1536x1024",
+          "label": "Landscape"
+        },
+        {
+          "value": "1024x1536",
+          "label": "Portrait"
+        }
+      ]
+    },
+    {
+      "key": "max_images",
+      "type": "number",
+      "label": "Images per run",
+      "default": 1,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "key": "ai_base_url",
+      "type": "text",
+      "label": "AI provider address",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
+      "required": true,
+      "default": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "ai_model",
+      "type": "text",
+      "label": "AI model",
+      "help": "The exact model name from your provider's model list.",
+      "required": true,
+      "placeholder": "Copy it from your provider"
+    },
+    {
+      "key": "ai_api_key",
+      "type": "credentials",
+      "label": "AI API key",
+      "help": "Create this in your AI provider's console.",
+      "required": true,
+      "integration": "openai_compatible"
+    }
+  ]
+}

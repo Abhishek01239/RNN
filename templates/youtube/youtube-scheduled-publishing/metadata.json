@@ -1,0 +1,99 @@
+{
+  "id": "youtube-scheduled-publishing",
+  "name": "YouTube Scheduled Publishing",
+  "summary": "Work through a spreadsheet of videos and publish each one on time.",
+  "description": "Reads a CSV list of videos, uploads each as private and lets YouTube publish it at the time you set.",
+  "category": "youtube",
+  "tags": [
+    "youtube",
+    "schedule",
+    "content calendar"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "advanced",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "table",
+      "label": "Video list"
+    },
+    {
+      "icon": "upload",
+      "label": "Upload as private"
+    },
+    {
+      "icon": "clock",
+      "label": "Publish on time"
+    }
+  ],
+  "what_it_does": [
+    "Uploads the next videos in your list",
+    "Lets YouTube publish at the exact time",
+    "Remembers what is already uploaded"
+  ],
+  "how_it_works": [
+    "The list needs the columns id, video_url, title and publish_at. description and tags are optional.",
+    "Videos are uploaded in list order, up to your limit per run.",
+    "YouTube makes each one public at its publish_at time."
+  ],
+  "prerequisites": [
+    "A Google Cloud project with the YouTube Data API enabled.",
+    "An OAuth client and a refresh token with the youtube.upload scope.",
+    "A public CSV link with your video list."
+  ],
+  "integrations": {
+    "required": [
+      "youtube"
+    ],
+    "optional": []
+  },
+  "permissions": [
+    "YouTube: upload videos (youtube.upload)"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "daily",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 5,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "youtube"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "Uploads count toward your Google project's daily YouTube API quota.",
+  "security_notes": [
+    "Anyone with the CSV link can read your video list."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "Google sign-in answered with HTTP 400",
+      "fix": "The refresh token expired. Tokens from a Google project in Testing mode last 7 days; publish the consent screen and create a new one."
+    },
+    {
+      "problem": "The video stays private",
+      "fix": "YouTube locks uploads from unverified API projects as private. Request an API audit from Google."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

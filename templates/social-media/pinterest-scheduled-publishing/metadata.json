@@ -1,0 +1,95 @@
+{
+  "id": "pinterest-scheduled-publishing",
+  "name": "Pinterest Scheduled Publishing",
+  "summary": "Publish pins from a spreadsheet when their time comes.",
+  "description": "Reads a CSV list of pins and publishes the ones that are due to your Pinterest board.",
+  "category": "social-media",
+  "tags": [
+    "pinterest",
+    "schedule",
+    "social media"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "advanced",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "table",
+      "label": "Pin list"
+    },
+    {
+      "icon": "clock",
+      "label": "Pick due pins"
+    },
+    {
+      "icon": "image",
+      "label": "Pinterest board"
+    }
+  ],
+  "what_it_does": [
+    "Publishes pins when they are due",
+    "Adds title, description, link and alt text",
+    "Never publishes the same pin twice"
+  ],
+  "how_it_works": [
+    "The list needs the columns id, image_url, title and publish_at. description, link and alt_text are optional.",
+    "Pins whose time has passed are published, oldest first.",
+    "Published IDs are remembered."
+  ],
+  "prerequisites": [
+    "A Pinterest developer app and a refresh token.",
+    "A public CSV link with your pins."
+  ],
+  "integrations": {
+    "required": [
+      "pinterest"
+    ],
+    "optional": []
+  },
+  "permissions": [
+    "Pinterest: read boards and create pins"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "hourly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [],
+  "troubleshooting": [
+    {
+      "problem": "Pinterest answered with HTTP 403",
+      "fix": "Apps with Trial access cannot publish public pins. Request Standard access from Pinterest."
+    },
+    {
+      "problem": "Pinterest sign-in answered with HTTP 401",
+      "fix": "The refresh token expired. Create a new one."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

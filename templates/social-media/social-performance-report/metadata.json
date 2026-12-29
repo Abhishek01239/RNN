@@ -1,0 +1,103 @@
+{
+  "id": "social-performance-report",
+  "name": "Social Media Performance Report",
+  "summary": "Track your YouTube channel's numbers over time in one report.",
+  "description": "Reads public channel statistics and recent videos, then shows what changed since the last report. Supports YouTube.",
+  "category": "social-media",
+  "tags": [
+    "youtube",
+    "analytics",
+    "report"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "youtube",
+      "label": "YouTube channel"
+    },
+    {
+      "icon": "chart",
+      "label": "Compare with last time"
+    },
+    {
+      "icon": "bell",
+      "label": "Report"
+    }
+  ],
+  "what_it_does": [
+    "Shows subscribers, views and videos with the change since last time",
+    "Lists views, likes and comments for recent videos",
+    "Keeps a CSV history you can chart"
+  ],
+  "how_it_works": [
+    "Public statistics are read with your API key.",
+    "Numbers are compared with the previous run.",
+    "A report is created and, if you like, sent as a message."
+  ],
+  "prerequisites": [
+    "A free YouTube Data API key from Google Cloud."
+  ],
+  "integrations": {
+    "required": [
+      "youtube"
+    ],
+    "optional": [
+      "telegram",
+      "discord",
+      "slack"
+    ]
+  },
+  "permissions": [
+    "YouTube: read public statistics only"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "weekly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "notify"
+  ],
+  "persist_state": true,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "Each report uses a few units of your free daily YouTube API quota.",
+  "security_notes": [],
+  "troubleshooting": [
+    {
+      "problem": "YouTube answered with HTTP 403",
+      "fix": "Enable the YouTube Data API v3 in the Google Cloud project that owns the key."
+    },
+    {
+      "problem": "Telegram answered with HTTP 400 or 403",
+      "fix": "Send your bot a message first, or add it to the group, then check the chat ID."
+    },
+    {
+      "problem": "Discord or Slack answered with HTTP 404",
+      "fix": "The webhook was deleted. Create a new one and update the automation."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

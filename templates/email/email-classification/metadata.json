@@ -1,0 +1,104 @@
+{
+  "id": "email-classification",
+  "name": "Automatic Email Classification",
+  "summary": "Sort incoming email into folders with rules or AI.",
+  "description": "Puts each new email into a category folder. Start with keyword rules, and add AI for messages that no rule matches.",
+  "category": "email",
+  "tags": [
+    "email",
+    "ai",
+    "gmail",
+    "organize"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "intermediate",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "mail",
+      "label": "New email"
+    },
+    {
+      "icon": "tags",
+      "label": "Match rules or AI"
+    },
+    {
+      "icon": "folder",
+      "label": "Category folder"
+    }
+  ],
+  "what_it_does": [
+    "Applies your keyword rules first",
+    "Uses AI only if you turn it on",
+    "Copies messages, so the original stays in your inbox"
+  ],
+  "how_it_works": [
+    "The first matching rule decides the category.",
+    "With AI on, unmatched emails are classified by sender, subject and the first lines.",
+    "In preview mode, you see the result without any change."
+  ],
+  "prerequisites": [
+    "An email account with IMAP and an app password."
+  ],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "gmail",
+      "openai_compatible"
+    ]
+  },
+  "permissions": [
+    "Email: read messages, and copy them to folders when you allow it"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "hourly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "mailbox_tools",
+    "llm"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "The AI provider may charge you per request. Check its free tier and prices first.",
+  "security_notes": [
+    "With AI on, the sender, subject and first 1,500 characters go to your AI provider."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The mail server refused the login",
+      "fix": "Use an app password, and check that IMAP access is on in your mail settings."
+    },
+    {
+      "problem": "The AI provider answered with HTTP 401 or 403",
+      "fix": "The API key is wrong or has no access to that model. Create a new key and update the automation."
+    },
+    {
+      "problem": "The AI provider answered with HTTP 429",
+      "fix": "You reached a rate limit or free quota. Run it less often or use another model."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

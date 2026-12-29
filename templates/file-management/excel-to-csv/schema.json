@@ -1,0 +1,44 @@
+{
+  "fields": [
+    {
+      "key": "excel_file",
+      "type": "file",
+      "label": "Excel file",
+      "accept": ".xlsx,.xlsm"
+    },
+    {
+      "key": "excel_url",
+      "type": "text",
+      "label": "Or a link to the file",
+      "help": "Used when no file is uploaded.",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "sheets",
+      "type": "textarea",
+      "label": "Sheets to convert",
+      "help": "One name per line. Leave empty to convert all."
+    },
+    {
+      "key": "delimiter",
+      "type": "select",
+      "label": "Separator",
+      "default": ",",
+      "options": [
+        {
+          "value": ",",
+          "label": "Comma"
+        },
+        {
+          "value": ";",
+          "label": "Semicolon"
+        },
+        {
+          "value": "tab",
+          "label": "Tab"
+        }
+      ]
+    }
+  ]
+}

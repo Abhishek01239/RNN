@@ -1,0 +1,92 @@
+{
+  "id": "ai-image-generation",
+  "name": "AI Image Generation Workflow",
+  "summary": "Turn a list of prompts into image files.",
+  "description": "Creates an image for each prompt in your list and saves them on the run. Works with providers that offer an OpenAI-compatible image API.",
+  "category": "content-creation",
+  "tags": [
+    "ai",
+    "images",
+    "design"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "list",
+      "label": "Prompt list"
+    },
+    {
+      "icon": "sparkles",
+      "label": "Generate"
+    },
+    {
+      "icon": "image",
+      "label": "Image files"
+    }
+  ],
+  "what_it_does": [
+    "Works through prompts in order",
+    "Adds your house style to each prompt",
+    "Limits images per run to control cost"
+  ],
+  "how_it_works": [
+    "Unused prompts are picked, up to your limit.",
+    "Each is sent to the image API with your style.",
+    "Images are attached to the run."
+  ],
+  "prerequisites": [
+    "An API key from a provider with an image model."
+  ],
+  "integrations": {
+    "required": [
+      "openai_compatible"
+    ],
+    "optional": []
+  },
+  "permissions": [],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "manual",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 2,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime"
+  ],
+  "persist_state": true,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "Image models are often paid. Check the price per image first.",
+  "security_notes": [],
+  "troubleshooting": [
+    {
+      "problem": "The AI provider answered with HTTP 401 or 403",
+      "fix": "The API key is wrong or has no access to that model. Create a new key and update the automation."
+    },
+    {
+      "problem": "The AI provider answered with HTTP 429",
+      "fix": "You reached a rate limit or free quota. Run it less often or use another model."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

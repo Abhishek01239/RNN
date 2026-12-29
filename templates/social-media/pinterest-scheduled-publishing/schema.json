@@ -1,0 +1,47 @@
+{
+  "fields": [
+    {
+      "key": "pinterest_app_id",
+      "type": "secret",
+      "label": "Pinterest app ID",
+      "required": true
+    },
+    {
+      "key": "pinterest_app_secret",
+      "type": "secret",
+      "label": "Pinterest app secret",
+      "required": true
+    },
+    {
+      "key": "pinterest_refresh_token",
+      "type": "secret",
+      "label": "Pinterest refresh token",
+      "help": "With the scopes boards:read and pins:write.",
+      "required": true
+    },
+    {
+      "key": "board_id",
+      "type": "text",
+      "label": "Board ID",
+      "required": true,
+      "pattern": "^\\d+$",
+      "pattern_help": "The board ID is a number"
+    },
+    {
+      "key": "queue_url",
+      "type": "text",
+      "label": "Link to the pin list (CSV)",
+      "required": true,
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "max_per_run",
+      "type": "number",
+      "label": "Pins per run",
+      "default": 1,
+      "min": 1,
+      "max": 10
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "id": "csv-database-import",
+  "name": "CSV to Database Import",
+  "summary": "Load a CSV file into a Postgres table and update rows that already exist.",
+  "description": "Imports a CSV from an upload or a link into Postgres or Supabase. The whole import succeeds or nothing changes.",
+  "category": "data-entry",
+  "tags": [
+    "csv",
+    "postgres",
+    "supabase",
+    "import"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "intermediate",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "file",
+      "label": "CSV file"
+    },
+    {
+      "icon": "check",
+      "label": "Match columns"
+    },
+    {
+      "icon": "database",
+      "label": "Postgres table"
+    }
+  ],
+  "what_it_does": [
+    "Adds new rows and updates existing ones",
+    "Checks that every CSV column exists in the table",
+    "Undoes everything if one row fails"
+  ],
+  "how_it_works": [
+    "The CSV is read from your upload or link.",
+    "Column names are compared with the table.",
+    "Rows are written in one transaction using your unique column."
+  ],
+  "prerequisites": [
+    "A Postgres database that accepts connections from the internet.",
+    "A table with a unique index on the key column."
+  ],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "supabase"
+    ]
+  },
+  "permissions": [
+    "Database: insert and update on one table. Use a database user limited to it."
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "daily",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime"
+  ],
+  "persist_state": false,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "The connection string is stored only as a secret in your own repository."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "There is no unique constraint matching the ON CONFLICT specification",
+      "fix": "Add a unique index on the unique column."
+    },
+    {
+      "problem": "Could not connect to the database",
+      "fix": "On Supabase, use the session pooler connection string, because GitHub runners use IPv4."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

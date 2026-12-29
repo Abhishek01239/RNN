@@ -1,0 +1,79 @@
+{
+  "fields": [
+    {
+      "key": "topics",
+      "type": "textarea",
+      "label": "Topics",
+      "help": "One per line.",
+      "required": true,
+      "max_length": 10000
+    },
+    {
+      "key": "audience",
+      "type": "text",
+      "label": "Who it is for",
+      "required": true,
+      "default": "Beginners"
+    },
+    {
+      "key": "tone",
+      "type": "select",
+      "label": "Tone",
+      "default": "friendly",
+      "options": [
+        {
+          "value": "friendly",
+          "label": "Friendly"
+        },
+        {
+          "value": "professional",
+          "label": "Professional"
+        },
+        {
+          "value": "playful",
+          "label": "Playful"
+        }
+      ]
+    },
+    {
+      "key": "word_count",
+      "type": "number",
+      "label": "Words",
+      "default": 900,
+      "min": 200,
+      "max": 3000
+    },
+    {
+      "key": "instructions",
+      "type": "textarea",
+      "label": "Extra instructions",
+      "max_length": 2000
+    },
+    {
+      "key": "ai_base_url",
+      "type": "text",
+      "label": "AI provider address",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
+      "required": true,
+      "default": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "ai_model",
+      "type": "text",
+      "label": "AI model",
+      "help": "The exact model name from your provider's model list.",
+      "required": true,
+      "placeholder": "Copy it from your provider"
+    },
+    {
+      "key": "ai_api_key",
+      "type": "credentials",
+      "label": "AI API key",
+      "help": "Create this in your AI provider's console.",
+      "required": true,
+      "integration": "openai_compatible"
+    }
+  ]
+}

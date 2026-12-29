@@ -1,0 +1,95 @@
+{
+  "id": "email-attachment-downloader",
+  "name": "Email Attachment Downloader",
+  "summary": "Collect attachments from matching emails into one place.",
+  "description": "Finds recent emails that match your filters and saves their attachments as a download on each run.",
+  "category": "email",
+  "tags": [
+    "email",
+    "attachments",
+    "gmail",
+    "invoices"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "mail",
+      "label": "Your inbox"
+    },
+    {
+      "icon": "paperclip",
+      "label": "Matching attachments"
+    },
+    {
+      "icon": "download",
+      "label": "Saved files"
+    }
+  ],
+  "what_it_does": [
+    "Filters by sender, subject and file type",
+    "Skips emails already handled",
+    "Leaves your emails unread and unchanged"
+  ],
+  "how_it_works": [
+    "The mailbox is opened as read-only.",
+    "Attachments of the chosen types are saved.",
+    "Files are attached to the run for 14 days."
+  ],
+  "prerequisites": [
+    "An email account with IMAP and an app password."
+  ],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "gmail"
+    ]
+  },
+  "permissions": [
+    "Email: read messages in one folder"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "daily",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "mailbox_tools"
+  ],
+  "persist_state": true,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "Use a private repository: anyone who can read it can download the saved files.",
+    "Open attachments with the same care as in your inbox. They are not scanned."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The mail server refused the login",
+      "fix": "Use an app password, and check that IMAP access is on in your mail settings."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

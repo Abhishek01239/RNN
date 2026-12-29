@@ -1,0 +1,113 @@
+{
+  "fields": [
+    {
+      "key": "imap_host",
+      "type": "text",
+      "label": "Incoming mail server (IMAP)",
+      "required": true,
+      "default": "imap.gmail.com"
+    },
+    {
+      "key": "imap_port",
+      "type": "number",
+      "label": "IMAP port",
+      "required": true,
+      "default": 993,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "email_address",
+      "type": "email",
+      "label": "Email address",
+      "required": true
+    },
+    {
+      "key": "email_password",
+      "type": "secret",
+      "label": "App password",
+      "help": "Not your normal password. Create an app password in your email account's security settings.",
+      "required": true
+    },
+    {
+      "key": "folder",
+      "type": "text",
+      "label": "Mail folder",
+      "default": "INBOX"
+    },
+    {
+      "key": "rules",
+      "type": "textarea",
+      "label": "Rules",
+      "help": "One per line: Category: word, word",
+      "required": true,
+      "default": "Invoices: invoice, receipt, payment due\nNewsletters: unsubscribe, newsletter",
+      "max_length": 5000
+    },
+    {
+      "key": "apply",
+      "type": "checkbox",
+      "label": "Copy emails into folders",
+      "help": "Leave this off to only see a preview.",
+      "default": false
+    },
+    {
+      "key": "use_ai",
+      "type": "checkbox",
+      "label": "Use AI when no rule matches",
+      "default": false
+    },
+    {
+      "key": "ai_base_url",
+      "type": "text",
+      "label": "AI provider address",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
+      "required": true,
+      "default": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://",
+      "show_if": {
+        "key": "use_ai",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ai_model",
+      "type": "text",
+      "label": "AI model",
+      "help": "The exact model name from your provider's model list.",
+      "required": true,
+      "placeholder": "Copy it from your provider",
+      "show_if": {
+        "key": "use_ai",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ai_api_key",
+      "type": "credentials",
+      "label": "AI API key",
+      "help": "Create this in your AI provider's console.",
+      "required": true,
+      "integration": "openai_compatible",
+      "show_if": {
+        "key": "use_ai",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "days",
+      "type": "number",
+      "label": "Look back this many days",
+      "default": 1,
+      "min": 1,
+      "max": 30
+    }
+  ]
+}

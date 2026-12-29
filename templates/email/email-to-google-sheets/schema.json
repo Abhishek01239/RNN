@@ -1,0 +1,89 @@
+{
+  "fields": [
+    {
+      "key": "google_service_account",
+      "type": "credentials",
+      "label": "Google service account key",
+      "help": "Paste the whole JSON key file. Share your spreadsheet with the client_email inside it.",
+      "required": true,
+      "integration": "google_sheets",
+      "multiline": true
+    },
+    {
+      "key": "spreadsheet_id",
+      "type": "text",
+      "label": "Spreadsheet link or ID",
+      "required": true,
+      "placeholder": "https://docs.google.com/spreadsheets/d/..."
+    },
+    {
+      "key": "worksheet_name",
+      "type": "text",
+      "label": "Tab name",
+      "required": true,
+      "default": "Sheet1"
+    },
+    {
+      "key": "imap_host",
+      "type": "text",
+      "label": "Incoming mail server (IMAP)",
+      "required": true,
+      "default": "imap.gmail.com"
+    },
+    {
+      "key": "imap_port",
+      "type": "number",
+      "label": "IMAP port",
+      "required": true,
+      "default": 993,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "email_address",
+      "type": "email",
+      "label": "Email address",
+      "required": true
+    },
+    {
+      "key": "email_password",
+      "type": "secret",
+      "label": "App password",
+      "help": "Not your normal password. Create an app password in your email account's security settings.",
+      "required": true
+    },
+    {
+      "key": "folder",
+      "type": "text",
+      "label": "Mail folder",
+      "default": "INBOX"
+    },
+    {
+      "key": "sender_filter",
+      "type": "text",
+      "label": "Only from this sender",
+      "help": "Leave empty for every sender.",
+      "placeholder": "billing@example.com"
+    },
+    {
+      "key": "subject_filter",
+      "type": "text",
+      "label": "Only when the subject contains"
+    },
+    {
+      "key": "labels",
+      "type": "textarea",
+      "label": "Values to pick out",
+      "help": "One label per line. For Order: 1234 in an email, enter Order.",
+      "placeholder": "Order\nTotal"
+    },
+    {
+      "key": "days",
+      "type": "number",
+      "label": "Look back this many days",
+      "default": 2,
+      "min": 1,
+      "max": 30
+    }
+  ]
+}

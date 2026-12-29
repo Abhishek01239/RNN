@@ -1,0 +1,133 @@
+{
+  "fields": [
+    {
+      "key": "imap_host",
+      "type": "text",
+      "label": "Incoming mail server (IMAP)",
+      "required": true,
+      "default": "imap.gmail.com"
+    },
+    {
+      "key": "imap_port",
+      "type": "number",
+      "label": "IMAP port",
+      "required": true,
+      "default": 993,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "email_address",
+      "type": "email",
+      "label": "Email address",
+      "required": true
+    },
+    {
+      "key": "email_password",
+      "type": "secret",
+      "label": "App password",
+      "help": "Not your normal password. Create an app password in your email account's security settings.",
+      "required": true
+    },
+    {
+      "key": "folder",
+      "type": "text",
+      "label": "Mail folder",
+      "default": "INBOX"
+    },
+    {
+      "key": "sender_filter",
+      "type": "text",
+      "label": "Only from this sender",
+      "help": "Leave empty for every sender.",
+      "placeholder": "billing@example.com"
+    },
+    {
+      "key": "subject_filter",
+      "type": "text",
+      "label": "Only when the subject contains"
+    },
+    {
+      "key": "include_preview",
+      "type": "checkbox",
+      "label": "Include the first lines of the email",
+      "default": false
+    },
+    {
+      "key": "channel",
+      "type": "select",
+      "label": "Send messages to",
+      "required": true,
+      "default": "telegram",
+      "options": [
+        {
+          "value": "telegram",
+          "label": "Telegram"
+        },
+        {
+          "value": "discord",
+          "label": "Discord"
+        },
+        {
+          "value": "slack",
+          "label": "Slack"
+        }
+      ]
+    },
+    {
+      "key": "telegram_bot_token",
+      "type": "credentials",
+      "label": "Telegram bot token",
+      "help": "Message @BotFather on Telegram and send /newbot to get one.",
+      "required": true,
+      "integration": "telegram",
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "telegram"
+        ]
+      }
+    },
+    {
+      "key": "telegram_chat_id",
+      "type": "text",
+      "label": "Telegram chat ID",
+      "help": "Your chat, group or @channel. Message @userinfobot to see your own ID.",
+      "required": true,
+      "placeholder": "123456789 or @mychannel",
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "telegram"
+        ]
+      }
+    },
+    {
+      "key": "discord_webhook_url",
+      "type": "credentials",
+      "label": "Discord webhook URL",
+      "help": "In Discord: Channel settings, Integrations, Webhooks, Copy webhook URL.",
+      "required": true,
+      "integration": "discord",
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "discord"
+        ]
+      }
+    },
+    {
+      "key": "slack_webhook_url",
+      "type": "secret",
+      "label": "Slack webhook URL",
+      "help": "Create a Slack app, turn on Incoming Webhooks, then copy the URL.",
+      "required": true,
+      "show_if": {
+        "key": "channel",
+        "equals": [
+          "slack"
+        ]
+      }
+    }
+  ]
+}

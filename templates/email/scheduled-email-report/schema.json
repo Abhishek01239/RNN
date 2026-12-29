@@ -1,0 +1,65 @@
+{
+  "fields": [
+    {
+      "key": "report_title",
+      "type": "text",
+      "label": "Report title",
+      "required": true,
+      "default": "Weekly report",
+      "max_length": 150
+    },
+    {
+      "key": "csv_url",
+      "type": "text",
+      "label": "Link to the data (CSV)",
+      "help": "A Google Sheet published as CSV works.",
+      "required": true,
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "recipients",
+      "type": "textarea",
+      "label": "Send to",
+      "help": "One email address per line.",
+      "required": true
+    },
+    {
+      "key": "row_limit",
+      "type": "number",
+      "label": "Rows to show in the email",
+      "default": 20,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "smtp_host",
+      "type": "text",
+      "label": "Outgoing mail server (SMTP)",
+      "required": true,
+      "default": "smtp.gmail.com"
+    },
+    {
+      "key": "smtp_port",
+      "type": "number",
+      "label": "SMTP port",
+      "help": "465 or 587",
+      "required": true,
+      "default": 465,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "email_address",
+      "type": "email",
+      "label": "Your email address",
+      "required": true
+    },
+    {
+      "key": "email_password",
+      "type": "secret",
+      "label": "App password",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "database-sync",
+  "name": "Automatic Database Synchronization",
+  "summary": "Copy new and changed rows from one Postgres database to another.",
+  "description": "Keeps tables in a second Postgres database up to date. The source is only read. Rows deleted in the source stay in the destination.",
+  "category": "database",
+  "tags": [
+    "postgres",
+    "supabase",
+    "sync",
+    "backup"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "advanced",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "database",
+      "label": "Source database"
+    },
+    {
+      "icon": "repeat",
+      "label": "Compare rows"
+    },
+    {
+      "icon": "database",
+      "label": "Destination"
+    }
+  ],
+  "what_it_does": [
+    "Copies several tables in one run",
+    "Updates changed rows and adds new ones",
+    "Copies only recent changes when a table has an updated-at column"
+  ],
+  "how_it_works": [
+    "Matching columns are found in both databases.",
+    "Rows are read in batches from a read-only connection.",
+    "Each table is written in one transaction."
+  ],
+  "prerequisites": [
+    "Two Postgres databases that accept connections from the internet.",
+    "The same tables, with primary keys, in both."
+  ],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "supabase"
+    ]
+  },
+  "permissions": [
+    "Source: read only",
+    "Destination: insert and update"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "hourly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 2,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "Use a read-only database user for the source."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "Could not connect to one of the databases",
+      "fix": "On Supabase, use the session pooler connection string, because GitHub runners use IPv4."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "fields": [
+    {
+      "key": "database_url",
+      "type": "secret",
+      "label": "Database connection string",
+      "help": "A Postgres connection string, such as postgresql://user:password@host:5432/db",
+      "required": true
+    },
+    {
+      "key": "table",
+      "type": "text",
+      "label": "Table name",
+      "required": true,
+      "placeholder": "public.customers",
+      "pattern": "^[A-Za-z_][\\w$]*(\\.[A-Za-z_][\\w$]*)?$",
+      "pattern_help": "Use letters, numbers and underscores, such as public.customers"
+    },
+    {
+      "key": "key_column",
+      "type": "text",
+      "label": "Unique column",
+      "help": "Rows with the same value are updated. The table needs a unique index on it.",
+      "required": true,
+      "placeholder": "id"
+    },
+    {
+      "key": "csv_file",
+      "type": "file",
+      "label": "CSV file",
+      "accept": ".csv,text/csv"
+    },
+    {
+      "key": "csv_url",
+      "type": "text",
+      "label": "Or a link to the CSV",
+      "help": "Used when no file is uploaded. A published Google Sheet works.",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "delimiter",
+      "type": "select",
+      "label": "Separator",
+      "default": ",",
+      "options": [
+        {
+          "value": ",",
+          "label": "Comma"
+        },
+        {
+          "value": ";",
+          "label": "Semicolon"
+        },
+        {
+          "value": "tab",
+          "label": "Tab"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "fields": [
+    {
+      "key": "topic",
+      "type": "text",
+      "label": "Topic",
+      "required": true,
+      "max_length": 200
+    },
+    {
+      "key": "feeds",
+      "type": "textarea",
+      "label": "RSS feeds to include",
+      "help": "One per line."
+    },
+    {
+      "key": "use_arxiv",
+      "type": "checkbox",
+      "label": "Search arXiv papers",
+      "default": true
+    },
+    {
+      "key": "max_sources",
+      "type": "number",
+      "label": "Most sources",
+      "default": 12,
+      "min": 3,
+      "max": 30
+    },
+    {
+      "key": "ai_base_url",
+      "type": "text",
+      "label": "AI provider address",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
+      "required": true,
+      "default": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "ai_model",
+      "type": "text",
+      "label": "AI model",
+      "help": "The exact model name from your provider's model list.",
+      "required": true,
+      "placeholder": "Copy it from your provider"
+    },
+    {
+      "key": "ai_api_key",
+      "type": "credentials",
+      "label": "AI API key",
+      "help": "Create this in your AI provider's console.",
+      "required": true,
+      "integration": "openai_compatible"
+    }
+  ]
+}

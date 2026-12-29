@@ -1,0 +1,76 @@
+{
+  "fields": [
+    {
+      "key": "youtube_client_id",
+      "type": "secret",
+      "label": "Google OAuth client ID",
+      "required": true
+    },
+    {
+      "key": "youtube_client_secret",
+      "type": "secret",
+      "label": "Google OAuth client secret",
+      "required": true
+    },
+    {
+      "key": "youtube_refresh_token",
+      "type": "secret",
+      "label": "YouTube refresh token",
+      "help": "From your own Google Cloud project, with the youtube.upload scope.",
+      "required": true
+    },
+    {
+      "key": "video_url",
+      "type": "text",
+      "label": "Direct video link",
+      "required": true,
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "title",
+      "type": "text",
+      "label": "Title",
+      "required": true,
+      "max_length": 100
+    },
+    {
+      "key": "description",
+      "type": "textarea",
+      "label": "Description",
+      "max_length": 5000
+    },
+    {
+      "key": "tags",
+      "type": "textarea",
+      "label": "Tags",
+      "help": "One per line."
+    },
+    {
+      "key": "privacy",
+      "type": "select",
+      "label": "Visibility",
+      "default": "private",
+      "options": [
+        {
+          "value": "private",
+          "label": "Private"
+        },
+        {
+          "value": "unlisted",
+          "label": "Unlisted"
+        },
+        {
+          "value": "public",
+          "label": "Public"
+        }
+      ]
+    },
+    {
+      "key": "made_for_kids",
+      "type": "checkbox",
+      "label": "This video is made for kids",
+      "default": false
+    }
+  ]
+}

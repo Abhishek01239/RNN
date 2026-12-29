@@ -1,0 +1,100 @@
+{
+  "id": "content-distribution",
+  "name": "Automatic Content Distribution",
+  "summary": "Share new blog posts or videos to Telegram, Discord or Slack.",
+  "description": "Watches RSS feeds and posts every new item to your channel. Works with blogs, podcasts, YouTube channels and news sites.",
+  "category": "social-media",
+  "tags": [
+    "rss",
+    "telegram",
+    "discord",
+    "slack",
+    "blog"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "rss",
+      "label": "RSS feeds"
+    },
+    {
+      "icon": "filter",
+      "label": "New items only"
+    },
+    {
+      "icon": "send",
+      "label": "Your channel"
+    }
+  ],
+  "what_it_does": [
+    "Follows several feeds at once",
+    "Filters by keyword if you want",
+    "Posts each item once"
+  ],
+  "how_it_works": [
+    "Each feed is read and compared with items already shared.",
+    "The first run only remembers existing items, so your channel is not flooded.",
+    "New items are posted with your message format."
+  ],
+  "prerequisites": [],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "telegram",
+      "discord",
+      "slack"
+    ]
+  },
+  "permissions": [],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "hourly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "notify",
+    "feeds"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [],
+  "troubleshooting": [
+    {
+      "problem": "Telegram answered with HTTP 400 or 403",
+      "fix": "Send your bot a message first, or add it to the group, then check the chat ID."
+    },
+    {
+      "problem": "Discord or Slack answered with HTTP 404",
+      "fix": "The webhook was deleted. Create a new one and update the automation."
+    },
+    {
+      "problem": "Nothing was posted on the first run",
+      "fix": "This is expected. The first run remembers existing items, and later runs share new ones."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

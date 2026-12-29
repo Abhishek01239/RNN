@@ -1,0 +1,96 @@
+{
+  "id": "text-classification",
+  "name": "Text Classification",
+  "summary": "Label every row of a CSV with categories you define.",
+  "description": "Adds a category to each row of a CSV, such as the topic of a review or the urgency of a support message.",
+  "category": "ai",
+  "tags": [
+    "ai",
+    "csv",
+    "labels",
+    "feedback"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "table",
+      "label": "CSV rows"
+    },
+    {
+      "icon": "sparkles",
+      "label": "Pick a label"
+    },
+    {
+      "icon": "download",
+      "label": "Labeled CSV"
+    }
+  ],
+  "what_it_does": [
+    "Labels rows in batches to save requests",
+    "Accepts only labels from your list",
+    "Counts the rows per label"
+  ],
+  "how_it_works": [
+    "Rows are sent to the AI in groups of 20.",
+    "Every answer is checked against your label list.",
+    "A copy of the CSV with a label column is saved."
+  ],
+  "prerequisites": [
+    "An API key from an AI provider."
+  ],
+  "integrations": {
+    "required": [
+      "openai_compatible"
+    ],
+    "optional": []
+  },
+  "permissions": [],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "manual",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 3,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "llm"
+  ],
+  "persist_state": false,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "The AI provider may charge you per request. Check its free tier and prices first.",
+  "security_notes": [
+    "The text column is sent to your AI provider. Remove personal data you do not want to share."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The AI provider answered with HTTP 401 or 403",
+      "fix": "The API key is wrong or has no access to that model. Create a new key and update the automation."
+    },
+    {
+      "problem": "The AI provider answered with HTTP 429",
+      "fix": "You reached a rate limit or free quota. Run it less often or use another model."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

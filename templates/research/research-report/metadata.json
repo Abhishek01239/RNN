@@ -1,0 +1,101 @@
+{
+  "id": "research-report",
+  "name": "Automated Research Report Generator",
+  "summary": "Collect new papers and articles on a topic, with sources.",
+  "description": "Finds recent arXiv papers and items from feeds you trust, then writes a short report. Each claim points to a numbered source.",
+  "category": "research",
+  "tags": [
+    "ai",
+    "research",
+    "arxiv",
+    "rss"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "intermediate",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "search",
+      "label": "Papers and feeds"
+    },
+    {
+      "icon": "sparkles",
+      "label": "AI report"
+    },
+    {
+      "icon": "file",
+      "label": "Report with sources"
+    }
+  ],
+  "what_it_does": [
+    "Searches arXiv and your own feeds",
+    "Links every claim to a source",
+    "Flags citations that do not exist"
+  ],
+  "how_it_works": [
+    "Recent items that match your topic are collected.",
+    "AI writes a report using only those items.",
+    "Source numbers are checked, and the list of links is added."
+  ],
+  "prerequisites": [
+    "An API key from an AI provider."
+  ],
+  "integrations": {
+    "required": [
+      "openai_compatible"
+    ],
+    "optional": []
+  },
+  "permissions": [],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "weekly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 2,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "llm",
+    "feeds"
+  ],
+  "persist_state": false,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "The AI provider may charge you per request. Check its free tier and prices first.",
+  "security_notes": [
+    "Open the sources before you rely on a claim. AI can misread them."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The AI provider answered with HTTP 401 or 403",
+      "fix": "The API key is wrong or has no access to that model. Create a new key and update the automation."
+    },
+    {
+      "problem": "The AI provider answered with HTTP 429",
+      "fix": "You reached a rate limit or free quota. Run it less often or use another model."
+    },
+    {
+      "problem": "No sources matched",
+      "fix": "Use fewer or broader words in the topic, or add RSS feeds."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "id": "new-email-notifications",
+  "name": "New Email Notifications",
+  "summary": "Get a chat message when an important email arrives.",
+  "description": "Watches a mailbox and sends the sender and subject of new matching emails to Telegram, Discord or Slack.",
+  "category": "email",
+  "tags": [
+    "email",
+    "notifications",
+    "telegram",
+    "discord"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "mail",
+      "label": "New email"
+    },
+    {
+      "icon": "filter",
+      "label": "Your filters"
+    },
+    {
+      "icon": "bell",
+      "label": "Chat message"
+    }
+  ],
+  "what_it_does": [
+    "Filters by sender and subject",
+    "Sends one short message per run",
+    "Leaves emails unread"
+  ],
+  "how_it_works": [
+    "The first run only remembers existing emails.",
+    "Later runs find new emails that match your filters.",
+    "Their sender and subject are sent to your channel."
+  ],
+  "prerequisites": [
+    "An email account with IMAP and an app password."
+  ],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "gmail",
+      "telegram",
+      "discord",
+      "slack"
+    ]
+  },
+  "permissions": [
+    "Email: read messages in one folder",
+    "Your channel: send messages"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "15_minutes",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "mailbox_tools",
+    "notify"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "Senders and subjects are sent to the chat service you choose."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The mail server refused the login",
+      "fix": "Use an app password, and check that IMAP access is on in your mail settings."
+    },
+    {
+      "problem": "Telegram answered with HTTP 400 or 403",
+      "fix": "Send your bot a message first, or add it to the group, then check the chat ID."
+    },
+    {
+      "problem": "Discord or Slack answered with HTTP 404",
+      "fix": "The webhook was deleted. Create a new one and update the automation."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

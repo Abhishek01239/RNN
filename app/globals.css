@@ -1,0 +1,52 @@
+@import "@fontsource-variable/schibsted-grotesk/wght.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The look comes from printed railway timetables: a yellow sheet, ruled rows, and lines with stops. */
+:root {
+  --page: #ffffff; --panel: #ffffff; --sunk: #f2f4f8; --ink: #1a1d26; --soft: #545b6c; --rule: #d8dde6; --control: #868ea0;
+  --blue: #1f46b0; --blue-ink: #ffffff; --blue-wash: #e8edfb; --sheet: #ffd23f; --sheet-ink: #1a1d26; --sheet-rule: #1a1d2633;
+  --ok: #17713f; --ok-wash: #e2f3e9; --bad: #b3261e; --bad-wash: #fbe9e7; --warn: #7d5700; --warn-wash: #fff2cc;
+  color-scheme: light;
+}
+.dark {
+  --page: #151922; --panel: #1c212d; --sunk: #232938; --ink: #eef0f5; --soft: #a9b1c3; --rule: #343c4e; --control: #7a849b;
+  --blue: #9db5ff; --blue-ink: #10182f; --blue-wash: #26345f; --sheet: #ffd23f; --sheet-ink: #1a1d26; --sheet-rule: #1a1d2633;
+  --ok: #7bd6a0; --ok-wash: #173a28; --bad: #ff9d94; --bad-wash: #45211f; --warn: #ffd772; --warn-wash: #40330f;
+  color-scheme: dark;
+}
+@theme inline {
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-page: var(--page); --color-panel: var(--panel); --color-sunk: var(--sunk); --color-ink: var(--ink); --color-soft: var(--soft);
+  --color-rule: var(--rule); --color-control: var(--control); --color-blue: var(--blue); --color-blue-ink: var(--blue-ink); --color-blue-wash: var(--blue-wash);
+  --color-sheet: var(--sheet); --color-sheet-ink: var(--sheet-ink); --color-sheet-rule: var(--sheet-rule);
+  --color-ok: var(--ok); --color-ok-wash: var(--ok-wash); --color-bad: var(--bad); --color-bad-wash: var(--bad-wash); --color-warn: var(--warn); --color-warn-wash: var(--warn-wash);
+}
+@layer base {
+  body { @apply bg-page text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-bold tracking-tight text-balance; }
+  h1 { @apply text-3xl sm:text-4xl; } h2 { @apply text-2xl; } h3 { @apply text-lg; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  button:not(:disabled), summary, label:has(input:not(:disabled)) { cursor: pointer; }
+}
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-control bg-panel px-4 py-2 font-semibold transition-colors hover:bg-sunk disabled:opacity-50; }
+  .btn-main { @apply border-blue bg-blue text-blue-ink hover:bg-blue hover:opacity-90; }
+  .btn-bad { @apply border-bad text-bad hover:bg-bad-wash; }
+  .btn-small { @apply min-h-9 px-3 py-1 text-sm; }
+  .input { @apply min-h-11 w-full rounded-md border border-control bg-panel px-3 py-2 text-ink placeholder:text-soft; }
+  .input[aria-invalid="true"] { @apply border-bad; }
+  .panel { @apply rounded-lg border border-rule bg-panel; }
+  .link, .prose a { @apply font-semibold text-blue underline decoration-1 underline-offset-4 hover:decoration-2; }
+  .prose { @apply max-w-[70ch] leading-relaxed; }
+  .prose h1 { @apply mb-4; } .prose h2 { @apply mt-10 mb-3 text-xl; } .prose h3 { @apply mt-6 mb-2; }
+  .prose p, .prose ul, .prose ol, .prose pre, .prose table { @apply my-4; }
+  .prose ul { @apply list-disc pl-6; } .prose ol { @apply list-decimal pl-6; } .prose li { @apply my-1.5; }
+  .prose code { @apply rounded bg-sunk px-1 py-0.5 font-mono text-[0.9em]; }
+  .prose pre { @apply overflow-x-auto rounded-md bg-sunk p-4 text-sm; } .prose pre code { @apply bg-transparent p-0; }
+  .prose table { @apply block overflow-x-auto text-left text-sm; } .prose th, .prose td { @apply border-b border-rule py-2 pr-5 align-top; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

@@ -1,0 +1,33 @@
+{
+  "fields": [
+    {
+      "key": "source_url",
+      "type": "secret",
+      "label": "Source connection string",
+      "help": "A Postgres connection string, such as postgresql://user:password@host:5432/db",
+      "required": true
+    },
+    {
+      "key": "destination_url",
+      "type": "secret",
+      "label": "Destination connection string",
+      "help": "A Postgres connection string, such as postgresql://user:password@host:5432/db",
+      "required": true
+    },
+    {
+      "key": "tables",
+      "type": "textarea",
+      "label": "Tables to copy",
+      "help": "One per line, with parent tables first. Each needs the same primary key in both databases.",
+      "required": true,
+      "placeholder": "public.customers\npublic.orders"
+    },
+    {
+      "key": "updated_column",
+      "type": "text",
+      "label": "Last-changed column",
+      "help": "If a table has this column, only rows changed since the last run are copied.",
+      "placeholder": "updated_at"
+    }
+  ]
+}

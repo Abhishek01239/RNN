@@ -1,0 +1,46 @@
+{
+  "fields": [
+    {
+      "key": "youtube_client_id",
+      "type": "secret",
+      "label": "Google OAuth client ID",
+      "required": true
+    },
+    {
+      "key": "youtube_client_secret",
+      "type": "secret",
+      "label": "Google OAuth client secret",
+      "required": true
+    },
+    {
+      "key": "youtube_refresh_token",
+      "type": "secret",
+      "label": "YouTube refresh token",
+      "help": "From your own Google Cloud project, with the youtube.upload scope.",
+      "required": true
+    },
+    {
+      "key": "queue_url",
+      "type": "text",
+      "label": "Link to the video list (CSV)",
+      "help": "A Google Sheet published as CSV works.",
+      "required": true,
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://"
+    },
+    {
+      "key": "max_per_run",
+      "type": "number",
+      "label": "Videos per run",
+      "default": 1,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "key": "made_for_kids",
+      "type": "checkbox",
+      "label": "These videos are made for kids",
+      "default": false
+    }
+  ]
+}

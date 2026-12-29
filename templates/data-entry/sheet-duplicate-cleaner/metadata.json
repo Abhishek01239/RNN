@@ -1,0 +1,97 @@
+{
+  "id": "sheet-duplicate-cleaner",
+  "name": "Duplicate Spreadsheet Record Cleaner",
+  "summary": "Find repeated rows in a Google Sheet and remove them safely.",
+  "description": "Finds rows that repeat in the columns you choose. It starts in preview mode, so nothing is deleted until you allow it.",
+  "category": "data-entry",
+  "tags": [
+    "google sheets",
+    "duplicates",
+    "cleanup"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "table",
+      "label": "Google Sheet"
+    },
+    {
+      "icon": "copy",
+      "label": "Find duplicates"
+    },
+    {
+      "icon": "trash",
+      "label": "Keep one row"
+    }
+  ],
+  "what_it_does": [
+    "Compares the columns you choose, ignoring capitals and extra spaces",
+    "Keeps the first or the last copy",
+    "Previews before deleting anything"
+  ],
+  "how_it_works": [
+    "The tab is read, using row 1 as headings.",
+    "Rows with the same values are grouped.",
+    "In delete mode, extra copies are removed and saved to a CSV file."
+  ],
+  "prerequisites": [
+    "A Google Cloud service account with the Sheets API enabled. It is free for normal use."
+  ],
+  "integrations": {
+    "required": [
+      "google_sheets"
+    ],
+    "optional": []
+  },
+  "permissions": [
+    "Google Sheets: read and write only the sheets you share with the service account"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "weekly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "sheets"
+  ],
+  "persist_state": false,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "Deleted rows are saved as a run artifact for 14 days. Anyone who can read the repository can download it."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "Google Sheets answered with HTTP 403",
+      "fix": "Share the spreadsheet with the service account's client_email as an Editor, and enable the Google Sheets API in its project."
+    },
+    {
+      "problem": "Google Sheets answered with HTTP 400",
+      "fix": "The tab name does not match. Copy it exactly from the bottom of the spreadsheet."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

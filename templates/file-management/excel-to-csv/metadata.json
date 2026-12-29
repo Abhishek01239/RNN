@@ -1,0 +1,87 @@
+{
+  "id": "excel-to-csv",
+  "name": "Excel to CSV Converter",
+  "summary": "Turn every sheet of an Excel workbook into a clean CSV file.",
+  "description": "Converts an .xlsx workbook to one CSV per sheet. Needs no accounts or API keys.",
+  "category": "file-management",
+  "tags": [
+    "excel",
+    "csv",
+    "convert",
+    "files"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "file",
+      "label": "Excel workbook"
+    },
+    {
+      "icon": "repeat",
+      "label": "Convert each sheet"
+    },
+    {
+      "icon": "download",
+      "label": "CSV files"
+    }
+  ],
+  "what_it_does": [
+    "Creates one CSV per sheet",
+    "Keeps dates in a standard format",
+    "Uses calculated values instead of formulas"
+  ],
+  "how_it_works": [
+    "The workbook is read from your upload or link.",
+    "Each sheet is written as UTF-8 CSV.",
+    "The files are attached to the run for download."
+  ],
+  "prerequisites": [],
+  "integrations": {
+    "required": [],
+    "optional": []
+  },
+  "permissions": [],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "manual",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime"
+  ],
+  "persist_state": false,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "",
+  "security_notes": [
+    "An uploaded workbook is committed to your repository. Use a private repository for private data."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "A formula column is empty",
+      "fix": "The workbook was never calculated. Open it in Excel, save it and upload it again."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

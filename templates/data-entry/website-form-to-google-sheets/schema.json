@@ -1,0 +1,98 @@
+{
+  "fields": [
+    {
+      "key": "google_service_account",
+      "type": "credentials",
+      "label": "Google service account key",
+      "help": "Paste the whole JSON key file. Share your spreadsheet with the client_email inside it.",
+      "required": true,
+      "integration": "google_sheets",
+      "multiline": true
+    },
+    {
+      "key": "spreadsheet_id",
+      "type": "text",
+      "label": "Spreadsheet link or ID",
+      "required": true,
+      "placeholder": "https://docs.google.com/spreadsheets/d/..."
+    },
+    {
+      "key": "worksheet_name",
+      "type": "text",
+      "label": "Tab name",
+      "required": true,
+      "default": "Sheet1"
+    },
+    {
+      "key": "source",
+      "type": "radio",
+      "label": "Where submissions come from",
+      "required": true,
+      "default": "api",
+      "options": [
+        {
+          "value": "api",
+          "label": "A JSON API I can read"
+        },
+        {
+          "value": "event",
+          "label": "My server sends an event"
+        }
+      ]
+    },
+    {
+      "key": "api_url",
+      "type": "text",
+      "label": "Submissions API address",
+      "required": true,
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "api"
+        ]
+      }
+    },
+    {
+      "key": "api_token",
+      "type": "secret",
+      "label": "API token",
+      "help": "Sent as a Bearer token. Leave empty if the API needs none.",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "api"
+        ]
+      }
+    },
+    {
+      "key": "items_path",
+      "type": "text",
+      "label": "Where the list is in the response",
+      "help": "For example data.items. Leave empty if the response is a list.",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "api"
+        ]
+      }
+    },
+    {
+      "key": "id_field",
+      "type": "text",
+      "label": "Unique ID field",
+      "help": "Used to skip duplicates.",
+      "default": "id",
+      "required": true
+    },
+    {
+      "key": "columns",
+      "type": "textarea",
+      "label": "Fields to save",
+      "help": "One field name per line. These become the column headings.",
+      "required": true,
+      "placeholder": "name\nemail\nmessage"
+    }
+  ]
+}

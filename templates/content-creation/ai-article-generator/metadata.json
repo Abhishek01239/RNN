@@ -1,0 +1,96 @@
+{
+  "id": "ai-article-generator",
+  "name": "AI Article Generator",
+  "summary": "Draft an article from your topic list on every run.",
+  "description": "Takes the next topic from your list and writes a structured draft for you to review. It does not publish anything.",
+  "category": "content-creation",
+  "tags": [
+    "ai",
+    "writing",
+    "blog",
+    "articles"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "list",
+      "label": "Topic list"
+    },
+    {
+      "icon": "sparkles",
+      "label": "Outline and draft"
+    },
+    {
+      "icon": "file",
+      "label": "Markdown draft"
+    }
+  ],
+  "what_it_does": [
+    "Works through your topics one by one",
+    "Plans an outline before writing",
+    "Marks facts to check"
+  ],
+  "how_it_works": [
+    "The next unused topic is picked.",
+    "AI writes an outline, then the draft.",
+    "The draft is saved as a Markdown file on the run."
+  ],
+  "prerequisites": [
+    "An API key from an AI provider."
+  ],
+  "integrations": {
+    "required": [
+      "openai_compatible"
+    ],
+    "optional": []
+  },
+  "permissions": [],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "weekly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 2,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "llm"
+  ],
+  "persist_state": true,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "The AI provider may charge you per request. Check its free tier and prices first.",
+  "security_notes": [
+    "Review every draft before you publish it. AI can state wrong facts."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The AI provider answered with HTTP 401 or 403",
+      "fix": "The API key is wrong or has no access to that model. Create a new key and update the automation."
+    },
+    {
+      "problem": "The AI provider answered with HTTP 429",
+      "fix": "You reached a rate limit or free quota. Run it less often or use another model."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "id": "scheduled-email-report",
+  "name": "Scheduled Email Reports",
+  "summary": "Email a summary of a CSV or spreadsheet on a schedule.",
+  "description": "Reads a CSV link, adds up the numbers and emails a clear table to the people you choose, with the full file attached.",
+  "category": "email",
+  "tags": [
+    "email",
+    "report",
+    "csv"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-29",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "table",
+      "label": "CSV data"
+    },
+    {
+      "icon": "chart",
+      "label": "Totals and rows"
+    },
+    {
+      "icon": "mail",
+      "label": "Email report"
+    }
+  ],
+  "what_it_does": [
+    "Totals and averages every number column",
+    "Shows the first rows in a table",
+    "Attaches the full CSV"
+  ],
+  "how_it_works": [
+    "The CSV is downloaded.",
+    "Number columns are found and summarized.",
+    "The report is sent through your own email account."
+  ],
+  "prerequisites": [
+    "An email account with SMTP and an app password.",
+    "A CSV link the runner can open."
+  ],
+  "integrations": {
+    "required": [],
+    "optional": [
+      "gmail"
+    ]
+  },
+  "permissions": [
+    "Email: send messages from your address"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "weekly",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 1,
+    "memory_mb": 256
+  },
+  "shared": [
+    "runtime",
+    "mailbox_tools"
+  ],
+  "persist_state": false,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "Your email provider limits how many messages you can send per day.",
+  "security_notes": [
+    "Send only to people who agreed to receive the report."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The mail server refused the login",
+      "fix": "Use an app password, and check that IMAP access is on in your mail settings."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": "First release."
+    }
+  ]
+}

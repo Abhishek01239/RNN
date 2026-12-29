@@ -1,0 +1,95 @@
+{
+  "fields": [
+    {
+      "key": "imap_host",
+      "type": "text",
+      "label": "Incoming mail server (IMAP)",
+      "required": true,
+      "default": "imap.gmail.com"
+    },
+    {
+      "key": "imap_port",
+      "type": "number",
+      "label": "IMAP port",
+      "required": true,
+      "default": 993,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "email_address",
+      "type": "email",
+      "label": "Email address",
+      "required": true
+    },
+    {
+      "key": "email_password",
+      "type": "secret",
+      "label": "App password",
+      "help": "Not your normal password. Create an app password in your email account's security settings.",
+      "required": true
+    },
+    {
+      "key": "folder",
+      "type": "text",
+      "label": "Mail folder",
+      "default": "INBOX"
+    },
+    {
+      "key": "sender_filter",
+      "type": "text",
+      "label": "Only from this sender",
+      "help": "Leave empty for every sender.",
+      "placeholder": "billing@example.com"
+    },
+    {
+      "key": "subject_filter",
+      "type": "text",
+      "label": "Only when the subject contains"
+    },
+    {
+      "key": "file_types",
+      "type": "multiselect",
+      "label": "File types to save",
+      "help": "Choose none to save everything.",
+      "options": [
+        {
+          "value": "pdf",
+          "label": "PDF"
+        },
+        {
+          "value": "xlsx",
+          "label": "Excel"
+        },
+        {
+          "value": "csv",
+          "label": "CSV"
+        },
+        {
+          "value": "docx",
+          "label": "Word"
+        },
+        {
+          "value": "jpg",
+          "label": "JPG"
+        },
+        {
+          "value": "png",
+          "label": "PNG"
+        },
+        {
+          "value": "zip",
+          "label": "ZIP"
+        }
+      ]
+    },
+    {
+      "key": "days",
+      "type": "number",
+      "label": "Look back this many days",
+      "default": 2,
+      "min": 1,
+      "max": 30
+    }
+  ]
+}
