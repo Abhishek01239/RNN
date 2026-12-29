@@ -21,6 +21,9 @@ export const env = {
   },
   /** Overridden only by the tests, which run a stand-in for GitHub. */
   get githubApi() { return read("GITHUB_API_URL") || "https://api.github.com"; },
+  get githubOidc() { return read("GITHUB_OIDC_URL") || "https://token.actions.githubusercontent.com"; },
+  /** Tests only: a stand-in for every service that offers a login. */
+  get connectTestUrl() { return read("CONNECT_TEST_URL"); },
   get githubWeb() { return read("GITHUB_WEB_URL") || "https://github.com"; },
 };
 

@@ -1,23 +1,48 @@
 {
   "fields": [
     {
+      "key": "use_login",
+      "type": "oauth",
+      "label": "YouTube account",
+      "help": "Uploads to the channel you choose when you log in.",
+      "integration": "youtube"
+    },
+    {
       "key": "youtube_client_id",
       "type": "secret",
       "label": "Google OAuth client ID",
-      "required": true
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "youtube_client_secret",
       "type": "secret",
       "label": "Google OAuth client secret",
-      "required": true
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "youtube_refresh_token",
       "type": "secret",
       "label": "YouTube refresh token",
       "help": "From your own Google Cloud project, with the youtube.upload scope.",
-      "required": true
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "video_url",

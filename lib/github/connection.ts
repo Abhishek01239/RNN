@@ -27,7 +27,7 @@ export async function finishOAuth(userId: string, code: string, verifier: string
   const missing = answer.refresh_token && !scopes.length ? [] : SCOPES.filter((s) => !scopes.includes(s)); // GitHub App tokens have permissions, not scopes
   if (missing.length) throw new AppError(400, `GitHub did not grant: ${missing.join(", ")}. Connect again and approve them.`, "oauth_scopes");
   const me = await new GitHub(answer.access_token).get<{ login: string }>("/user"); // a real call before we say "connected"
-  await saveConnection(userId, "github", me.login, scopes, JSON.stringify(toToken(answer)));
+  await saveConnection(userId, "github", me.login, scopes, JSON.stringify(toToken(answer)), "login");
   return me.login;
 }
 
@@ -49,7 +49,7 @@ export async function githubFor(userId: string): Promise<GitHub> {
     }
     token = toToken(answer);
     const row = must(await adminClient().from("user_integrations").select("account_label,scopes").eq("user_id", userId).eq("integration_id", "github").single()) as { account_label: string; scopes: string[] };
-    await saveConnection(userId, "github", row.account_label, row.scopes, JSON.stringify(token));
+    await saveConnection(userId, "github", row.account_label, row.scopes, JSON.stringify(token), "login");
   }
   return new GitHub(token.access_token);
 }

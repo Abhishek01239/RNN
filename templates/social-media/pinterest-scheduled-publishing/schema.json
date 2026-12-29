@@ -1,23 +1,48 @@
 {
   "fields": [
     {
+      "key": "use_login",
+      "type": "oauth",
+      "label": "Pinterest account",
+      "help": "Publishes pins to your boards.",
+      "integration": "pinterest"
+    },
+    {
       "key": "pinterest_app_id",
       "type": "secret",
       "label": "Pinterest app ID",
-      "required": true
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "pinterest_app_secret",
       "type": "secret",
       "label": "Pinterest app secret",
-      "required": true
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "pinterest_refresh_token",
       "type": "secret",
       "label": "Pinterest refresh token",
       "help": "With the scopes boards:read and pins:write.",
-      "required": true
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "board_id",

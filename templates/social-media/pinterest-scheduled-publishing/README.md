@@ -16,16 +16,17 @@ Reads a CSV list of pins and publishes the ones that are due to your Pinterest b
 
 ## Before you start
 
-- A Pinterest developer app and a refresh token.
+- A Pinterest account to log in with, or your own Pinterest developer app and a refresh token.
 - A public CSV link with your pins.
 
 ## Settings
 
 | Key | Setting | Type | Required |
 | --- | --- | --- | --- |
-| `pinterest_app_id` | Pinterest app ID | secret | Yes |
-| `pinterest_app_secret` | Pinterest app secret | secret | Yes |
-| `pinterest_refresh_token` | Pinterest refresh token | secret | Yes |
+| `use_login` | Pinterest account | oauth | No |
+| `pinterest_app_id` | Pinterest app ID | secret | Yes, if shown |
+| `pinterest_app_secret` | Pinterest app secret | secret | Yes, if shown |
+| `pinterest_refresh_token` | Pinterest refresh token | secret | Yes, if shown |
 | `board_id` | Board ID | text | Yes |
 | `queue_url` | Link to the pin list (CSV) | text | Yes |
 | `max_per_run` | Pins per run | number | No |
@@ -47,6 +48,10 @@ Fill in `config.json` first and set the environment variables above.
 
 ## Troubleshooting
 
+**The login has ended**
+
+Open Integrations on the site and log in to the account again. You do not have to redeploy.
+
 **Pinterest answered with HTTP 403**
 
 Apps with Trial access cannot publish public pins. Request Standard access from Pinterest.
@@ -57,6 +62,7 @@ The refresh token expired. Create a new one.
 
 ## Versions
 
+- 1.1.0 (2026-12-29): You can log in to the account instead of creating your own key.
 - 1.0.0 (2026-12-29): First release.
 
 License: MIT

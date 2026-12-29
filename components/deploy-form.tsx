@@ -13,20 +13,23 @@ import { Notice } from "./ui";
 export interface DeployFormProps {
   template: { id: string; name: string; schedule: boolean; defaultSchedule: ScheduleName; minutes: number; costNotes: string; local: boolean };
   fields: Field[]; signedIn: boolean; githubReady: boolean; connections: Record<string, string>;
+  /** Services with a login on this site. account is null until the user logs in. */
+  logins?: Record<string, { name: string; account: string | null }>;
   existing?: { id: string; name: string; values: Record<string, unknown>; secretKeys: string[]; cron: string | null; timezone: string; repo: string | null };
 }
 type Where = "github" | "docker";
 const never = () => () => {};
 
-export function DeployForm({ template: t, fields, signedIn, githubReady, connections, existing }: DeployFormProps) {
+export function DeployForm({ template: t, fields, signedIn, githubReady, connections, logins = {}, existing }: DeployFormProps) {
   const router = useRouter(), github = connections.github;
   const zone = useSyncExternalStore(never, () => currentZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), () => "UTC");
   const start = useMemo(() => {
-    if (!existing) return defaults(fields);
+    // Logging in is easier than making a key, so it is chosen first wherever it is possible
+    if (!existing) return { ...defaults(fields), ...Object.fromEntries(fields.filter((f) => f.type === "oauth").map((f) => [f.key, Boolean(logins[f.integration!])])) };
     const file = (f: Field) => { const v = existing.values[f.key]; return f.type === "file" && v ? { name: String(v).replace(/^files\//, "") } : v; };
     return { ...defaults(fields), ...Object.fromEntries(fields.filter((f) => f.key in existing.values).map((f) => [f.key, file(f)])) };
-  }, [existing, fields]);
-  const [values, setValues] = useState<Record<string, unknown>>(start), [secrets, setSecrets] = useState<Record<string, SecretInput>>({});
+  }, [existing, fields, logins]);
+  const [picked, setValues] = useState<Record<string, unknown>>(start), [secrets, setSecrets] = useState<Record<string, SecretInput>>(() => (existing ? {} : Object.fromEntries(fields.filter((f) => isSecret(f) && logins[f.integration ?? ""]?.account).map((f) => [f.key, { saved: true as const }]))));
   const [name, setName] = useState(existing?.name ?? t.name), [where, setWhere] = useState<Where>("github");
   const [schedule, setSchedule] = useState<Omit<Schedule, "timezone"> & { timezone?: string }>(existing ? (existing.cron ? { every: "custom", cron: existing.cron, timezone: existing.timezone } : { every: "manual", timezone: existing.timezone }) : { every: t.schedule ? t.defaultSchedule : "manual", time: "09:00", weekday: 1 });
   const [repos, setRepos] = useState<{ name: string; private: boolean }[] | null>(null), [repoError, setRepoError] = useState("");
@@ -34,6 +37,8 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
   const [runNow, setRunNow] = useState(!existing), [errors, setErrors] = useState<Record<string, string>>({}), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false);
   // Without the GitHub keys we cannot deploy, but people can still add the files to their repository themselves.
   const manual = where === "github" && !githubReady && !existing, download = where === "docker" || manual;
+  // A login works only for runs on GitHub that we deploy ourselves
+  const values = useMemo(() => ({ ...picked, ...Object.fromEntries(fields.filter((f) => f.type === "oauth" && (download || !logins[f.integration!])).map((f) => [f.key, false])) }), [picked, download, fields, logins]);
   const [ready, setReady] = useState<string[] | null>(null);
   const draft = `draft:${t.id}`;
 
@@ -59,14 +64,14 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
   const full: Schedule = { ...schedule, timezone: schedule.timezone ?? zone };
   const cron = toCron(full), minutes = minutesPerMonth(cron, t.minutes);
   const set = (key: string, value: unknown) => { setValues((v) => ({ ...v, [key]: value })); setErrors(({ [key]: _, ...rest }) => rest); };
-  const input = () => ({ values: Object.fromEntries(fields.filter((f) => !isSecret(f) && f.type !== "oauth" && isVisible(f, fields, values)).map((f) => [f.key, values[f.key]])),
+  const input = () => ({ values: Object.fromEntries(fields.filter((f) => !isSecret(f) && isVisible(f, fields, values)).map((f) => [f.key, values[f.key]])),
     secrets: Object.fromEntries(Object.entries(secrets).filter(([k]) => { const f = fields.find((x) => x.key === k); return f && isVisible(f, fields, values); })) });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setProblem("");
     const config = input(), keys = fields.filter(isSecret).map((f) => f.key);
-    const found = validateConfig(fields, config, { existingSecrets: download ? keys : existing?.secretKeys, existingFiles: existing?.values, connected: Object.keys(connections) }).errors;
+    const found = validateConfig(fields, config, { existingSecrets: download ? keys : existing?.secretKeys, existingFiles: existing?.values, connected: Object.keys(connections), logins: Object.keys(logins).filter((id) => logins[id]!.account) }).errors;
     const late = scheduleProblem(full);
     if (late) found.schedule = late;
     if (!name.trim()) found.name = "Enter a name";
@@ -117,7 +122,7 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
         {where === "github" && <Row id="f-name" label="Name" error={errors.name}>{(p) => <input {...p} className="input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Row>}
         {fields.filter((f) => isVisible(f, fields, values)).map((f) => download && isSecret(f)
           ? <div key={f.key}><p className="font-semibold">{f.label}</p><p className="text-soft">{manual ? "You add this in your repository's secrets on GitHub." : "You add this on your server, in the .env file."} It is never sent to us.</p></div>
-          : <ConfigField key={f.key} field={f} value={values[f.key]} secret={secrets[f.key]} error={errors[f.key]} stored={existing?.secretKeys.includes(f.key) ?? false} connected={connections[f.integration ?? ""]} onValue={(v) => set(f.key, v)}
+          : <ConfigField key={f.key} field={f} value={values[f.key]} secret={secrets[f.key]} error={errors[f.key]} stored={existing?.secretKeys.includes(f.key) ?? false} connected={connections[f.integration ?? ""]} login={logins[f.integration ?? ""]} onLeave={() => { if (!existing) keepDraft(); }} onValue={(v) => set(f.key, v)}
               onSecret={(v) => { setSecrets(({ [f.key]: _, ...rest }) => (v ? { ...rest, [f.key]: v } : rest)); setErrors(({ [f.key]: _, ...rest }) => rest); }} onError={(m) => setErrors((e) => ({ ...e, [f.key]: m }))} />)}
         {t.costNotes && <Notice tone="warn">{t.costNotes}</Notice>}
       </section>

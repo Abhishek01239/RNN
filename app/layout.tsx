@@ -15,7 +15,7 @@ const theme = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&match
 const footer: [string, [string, string][]][] = [
   ["Product", [["/explore", "Explore automations"], ["/categories", "Categories"], ["/deployment", "Deployment"], ["/pricing", "Pricing"]]],
   ["Learn", [["/docs/getting-started", "Getting started"], ["/docs/troubleshooting", "Troubleshooting"], ["/docs/custom-templates", "Create a template"]]],
-  ["Trust", [["/docs/security", "Security and privacy"], ["/integrations", "Integrations"], ["/community", "Community"]]],
+  ["Trust", [["/docs/security", "Security and privacy"], ["/docs/privacy", "Privacy policy"], ["/docs/terms", "Terms of use"], ["/integrations", "Integrations"], ["/community", "Community"]]],
 ];
 
 export default async function Layout({ children }: { children: React.ReactNode }) {

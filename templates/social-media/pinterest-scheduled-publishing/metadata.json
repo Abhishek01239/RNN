@@ -9,7 +9,7 @@
     "schedule",
     "social media"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updated": "2026-12-29",
   "difficulty": "advanced",
   "license": "MIT",
@@ -39,7 +39,7 @@
     "Published IDs are remembered."
   ],
   "prerequisites": [
-    "A Pinterest developer app and a refresh token.",
+    "A Pinterest account to log in with, or your own Pinterest developer app and a refresh token.",
     "A public CSV link with your pins."
   ],
   "integrations": {
@@ -77,6 +77,10 @@
   "security_notes": [],
   "troubleshooting": [
     {
+      "problem": "The login has ended",
+      "fix": "Open Integrations on the site and log in to the account again. You do not have to redeploy."
+    },
+    {
       "problem": "Pinterest answered with HTTP 403",
       "fix": "Apps with Trial access cannot publish public pins. Request Standard access from Pinterest."
     },
@@ -86,6 +90,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-29",
+      "notes": "You can log in to the account instead of creating your own key."
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-29",

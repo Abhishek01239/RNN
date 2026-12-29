@@ -10,7 +10,7 @@
     "gmail",
     "orders"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updated": "2026-12-29",
   "difficulty": "intermediate",
   "license": "MIT",
@@ -40,7 +40,7 @@
     "Rows are added as plain text."
   ],
   "prerequisites": [
-    "A Google Cloud service account with the Sheets API enabled. It is free for normal use.",
+    "A Google account to log in with, or a service account key from your own Google Cloud project.",
     "An email account with IMAP and an app password."
   ],
   "integrations": {
@@ -53,7 +53,7 @@
   },
   "permissions": [
     "Email: read messages in one folder",
-    "Google Sheets: read and write only the sheets you share with the service account"
+    "Google Sheets: read and write spreadsheets. The automation opens only the one you enter. A service account can reach only sheets you share with it."
   ],
   "triggers": {
     "schedule": true,
@@ -85,12 +85,16 @@
   ],
   "troubleshooting": [
     {
+      "problem": "The login has ended",
+      "fix": "Open Integrations on the site and log in to the account again. You do not have to redeploy."
+    },
+    {
       "problem": "The mail server refused the login",
       "fix": "Use an app password, and check that IMAP access is on in your mail settings."
     },
     {
       "problem": "Google Sheets answered with HTTP 403",
-      "fix": "Share the spreadsheet with the service account's client_email as an Editor, and enable the Google Sheets API in its project."
+      "fix": "With a login, open the spreadsheet with the same Google account and check that you can edit it. With a service account, share the spreadsheet with its client_email as an Editor, and enable the Google Sheets API in its project."
     },
     {
       "problem": "Google Sheets answered with HTTP 400",
@@ -98,6 +102,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-29",
+      "notes": "You can log in to the account instead of creating your own key."
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-29",

@@ -9,7 +9,7 @@
     "video",
     "upload"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updated": "2026-12-29",
   "difficulty": "advanced",
   "license": "MIT",
@@ -39,8 +39,8 @@
     "The video link is shown in the run summary."
   ],
   "prerequisites": [
-    "A Google Cloud project with the YouTube Data API enabled.",
-    "An OAuth client and a refresh token with the youtube.upload scope."
+    "A YouTube channel to log in with, or your own Google Cloud project with the YouTube Data API enabled.",
+    "Only for your own project: an OAuth client and a refresh token with the youtube.upload scope."
   ],
   "integrations": {
     "required": [
@@ -80,6 +80,10 @@
   ],
   "troubleshooting": [
     {
+      "problem": "The login has ended",
+      "fix": "Open Integrations on the site and log in to the account again. You do not have to redeploy."
+    },
+    {
       "problem": "Google sign-in answered with HTTP 400",
       "fix": "The refresh token expired. Tokens from a Google project in Testing mode last 7 days; publish the consent screen and create a new one."
     },
@@ -89,6 +93,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-29",
+      "notes": "You can log in to the account instead of creating your own key."
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-29",

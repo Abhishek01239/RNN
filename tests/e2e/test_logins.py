@@ -1,0 +1,155 @@
+"""Accounts connected by logging in: connect, lend a token to a real run, renew, refuse cheats, disconnect."""
+import json
+
+import pytest
+
+from conftest import SITE
+from test_deploy import connect, wait_status
+
+NAMES = {"google_sheets": "Google Sheets", "youtube": "YouTube", "pinterest": "Pinterest", "slack": "Slack", "discord": "Discord", "notion": "Notion", "airtable": "Airtable", "dropbox": "Dropbox"}
+LABELS = {"pinterest": "pinner", "slack": "Acme, #alerts", "discord": "Alerts", "notion": "My workspace"}
+
+
+@pytest.fixture(autouse=True)
+def reset(servers):
+    servers("sql", sql="delete from rate_limits")
+    yield
+    servers("logins", deny=False, untick=False, expires=0)
+
+
+def ask(page, token, service="google_sheets"):
+    r = page.request.get(f"{SITE}/api/connections/token?service={service}", headers={"Authorization": f"Bearer {token}"})
+    return r.status, r.json()
+
+
+def test_every_service_connects(page, account, servers):
+    account("Lena")
+    for service, name in NAMES.items():
+        page.goto(f"{SITE}/api/connect/{service}")
+        page.get_by_text(f"{name} is connected.", exact=True).wait_for()
+        assert page.get_by_text(LABELS.get(service, "me@example.com") + ", tested").count(), service
+    kept = json.dumps(servers("sql", sql="select * from integration_credentials"))
+    s = servers("logins")
+    assert not any(t in kept for t in s["live"] + s["renewals"])  # encrypted at rest
+    page.get_by_role("listitem").filter(has=page.get_by_role("heading", name="Airtable")).get_by_role("button", name="Test connection").click()
+    page.get_by_text("Works. Connected as me@example.com.").wait_for()
+
+
+def test_cancelled_forged_and_partial_logins(page, account, servers):
+    account("Milo")
+    servers("logins", deny=True)
+    page.goto(f"{SITE}/api/connect/google_sheets")
+    page.get_by_text("You cancelled the connection.").wait_for()
+    servers("logins", deny=False, untick=True)
+    page.goto(f"{SITE}/api/connect/google_sheets")
+    page.get_by_text("One of the permissions was left unticked").wait_for()
+    page.goto(f"{SITE}/api/connect/callback?code=stolen&state=guess")
+    page.get_by_text("expired or was opened in another browser").wait_for()
+    page.goto(f"{SITE}/api/connect/constructor")
+    page.get_by_text("has not set up this login").wait_for()
+    assert servers("sql", sql="select count(*)::int n from user_integrations i join auth.users u on u.id = i.user_id where u.email like 'milo-%'")[0]["n"] == 0
+
+
+def test_login_runs_an_automation_without_a_stored_password(page, account, servers):
+    account("Nora")
+    connect(page)
+    servers("logins", expires=60, rows=[["Email"], ["a@x.com"], ["b@x.com"], ["a@x.com"]])  # a login so short that every run needs a renewal
+    page.goto(f"{SITE}/automations/sheet-duplicate-cleaner/deploy")
+    assert page.get_by_label("Google service account key").count() == 0  # login is the default
+    page.get_by_label("Spreadsheet link or ID").fill("sheet123")
+    page.get_by_role("link", name="Connect Google Sheets").click()
+    page.get_by_text("Google Sheets is connected as me@example.com.").wait_for()
+    assert page.get_by_label("Spreadsheet link or ID").input_value() == "sheet123"  # the draft survived
+    page.get_by_label("Columns that identify a record").fill("Email")
+    page.get_by_label("How often").select_option("manual")
+    page.get_by_label("Create a repository").check()
+    page.get_by_label("Repository name").fill("login-sheets")
+    page.get_by_role("button", name="Deploy", exact=True).click()
+    page.wait_for_url("**/dashboard/automations/*")
+    wait_status(page, "Successful")
+    url = page.url
+
+    repo = servers("repo", repo="octo-user/login-sheets")
+    path = next(f for f in repo["files"] if f.startswith(".github/workflows/"))
+    workflow, everything = repo["files"][path], json.dumps(repo)
+    s = servers("logins")
+    assert repo["secrets"] == {} and "id-token: write" in workflow and f'LOGIN_URL: "{SITE}"' in workflow
+    assert not any(t in everything for t in s["live"] + s["renewals"])
+    assert not any(t in open("/tmp/e2e-site.log").read() for t in s["live"] + s["renewals"])
+
+    # The real run may borrow the token. Nobody else can, whatever they claim.
+    sign = lambda **k: servers("identity", **{"repo": "octo-user/login-sheets", "workflow": path, "aud": SITE, **k})["token"]
+    status, data = ask(page, sign())
+    assert status == 200 and data["access_token"] in servers("logins")["live"] and "refresh" not in json.dumps(data)
+    assert ask(page, sign(), "youtube")[0] == 403                                      # a login this automation was not given
+    for cheat in (dict(stranger=True), dict(aud="https://evil.example"), dict(header={"alg": "none"}), dict(header={"alg": "HS256"}), dict(claims={"exp": 1}), dict(claims={"iss": "https://evil.example"})):
+        assert ask(page, sign(**cheat))[0] == 401, cheat
+    ref = f"octo-user/login-sheets/{path}"
+    for cheat in ({"repository_id": "999999"}, {"workflow_ref": f"{ref}@refs/heads/other"}, {"workflow_ref": f"{ref}@refs/pull/1/merge"}, {"workflow_ref": "octo-user/login-sheets/.github/workflows/other.yml@refs/heads/main"}):
+        assert ask(page, sign(claims=cheat))[0] == 403, cheat
+    assert ask(page, "nonsense")[0] == 401
+
+    # Many runs at once share one renewal
+    codes = [ask(page, sign())[0] for _ in range(3)]
+    assert codes == [200] * 3
+
+    # The owner withdraws access at Google: the run says what to do, and the site shows it
+    servers("end-logins")
+    page.get_by_role("button", name="Run now").click()
+    wait_status(page, "Failed")
+    page.get_by_text("The Google Sheets login has ended").first.wait_for()
+    page.goto(f"{SITE}/integrations")
+    page.get_by_text("Needs attention").wait_for()
+    page.get_by_role("link", name="Log in again").first.click()
+    page.get_by_text("Google Sheets is connected.", exact=True).wait_for()
+    page.goto(url)
+    page.get_by_role("button", name="Run now").click()
+    page.wait_for_timeout(4000)
+    page.reload()
+    assert ask(page, sign())[0] == 200  # works again without a new deployment
+
+    # Switching to an own key takes the permission away
+    page.goto(url + "/settings")
+    page.get_by_label("Use my own key").check()
+    page.get_by_label("Google service account key").fill('{"client_email":"x"}')
+    page.get_by_label("Run it once when the deployment is ready").uncheck()
+    page.get_by_role("button", name="Save and redeploy").click()
+    page.get_by_text("Deployed. GitHub confirmed the workflow.").wait_for()
+    files = servers("repo", repo="octo-user/login-sheets")["files"]
+    assert "id-token" not in files[path] and ask(page, sign())[0] == 403
+
+
+def test_channel_logins_become_ordinary_secrets(page, account, servers):
+    account("Omar")
+    connect(page)
+    page.goto(f"{SITE}/automations/uptime-monitor/deploy")
+    page.get_by_label("Websites to check").fill("http://127.0.0.1:9/")
+    page.get_by_label("Send messages to").select_option("slack")
+    page.get_by_role("link", name="Connect Slack").click()
+    page.get_by_text("Slack is connected as Acme, #alerts.").wait_for()
+    assert page.get_by_label("Send messages to").input_value() == "slack"
+    assert page.get_by_label("Use my saved connection").is_checked()
+    page.get_by_label("Create a repository").check()
+    page.get_by_label("Repository name").fill("login-slack")
+    page.get_by_role("button", name="Deploy", exact=True).click()
+    page.wait_for_url("**/dashboard/automations/*")
+    wait_status(page, "Successful")
+    s = servers("logins")
+    assert list(servers("repo", repo="octo-user/login-slack")["secrets"].values()) == [f"{s['hooks']}/slack"]
+    assert s["posts"][-1]["path"] == "/slack"
+
+
+def test_disconnect_withdraws_access(page, account, servers):
+    account("Pia")
+    for service in ("google_sheets", "youtube"):
+        page.goto(f"{SITE}/api/connect/{service}")
+        page.get_by_text("is connected.").wait_for()
+    before = len(servers("logins")["revoked"])
+    for name, revoked in (("Google Sheets", 0), ("YouTube", 1)):  # Google withdraws both at once, so only the last one may ask for it
+        card = page.get_by_role("listitem").filter(has=page.get_by_role("heading", name=name))
+        card.get_by_role("button", name="Disconnect").click()
+        card.get_by_role("button", name="Yes, disconnect").click()
+        page.get_by_text("Disconnected.").first.wait_for()
+        assert len(servers("logins")["revoked"]) - before == revoked, name
+        page.reload()
+    assert servers("sql", sql="select count(*)::int n from integration_credentials c join user_integrations i on i.id = c.user_integration_id join auth.users u on u.id = i.user_id where u.email like 'pia-%'")[0]["n"] == 0

@@ -1,4 +1,4 @@
-"""Google Sheets through a service account that only sees sheets you share with it."""
+"""Google Sheets with the owner's login, or with a service account that only sees sheets you share with it."""
 from __future__ import annotations
 
 import json
@@ -7,27 +7,37 @@ import re
 from typing import Any
 from urllib.parse import quote
 
+import requests
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2 import service_account
 
-from runtime import AutomationError, need, request, secret
+from runtime import AutomationError, login_token, need, request, secret
 
 SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 
 
 class Sheet:
     def __init__(self, cfg: dict[str, Any]) -> None:
-        try:
-            info = json.loads(secret("google_service_account"))
-            creds = service_account.Credentials.from_service_account_info(info, scopes=[SCOPE])
-        except (ValueError, KeyError) as exc:
-            raise AutomationError("The Google service account key is not a valid JSON key file") from exc
-        self.http = AuthorizedSession(creds)
+        token = login_token()
+        if token:
+            self.http = requests.Session()
+            self.http.headers["Authorization"] = f"Bearer {token}"
+        else:
+            self.http = self._service_account()
         raw = str(need(cfg, "spreadsheet_id"))
         match = re.search(r"/d/([\w-]+)", raw)
         self.id = match.group(1) if match else raw.strip()
         self.tab = str(need(cfg, "worksheet_name"))
         self.root = os.environ.get("SHEETS_API", "https://sheets.googleapis.com") + f"/v4/spreadsheets/{quote(self.id)}"
+
+    @staticmethod
+    def _service_account() -> AuthorizedSession:
+        try:
+            info = json.loads(secret("google_service_account"))
+            creds = service_account.Credentials.from_service_account_info(info, scopes=[SCOPE])
+        except (ValueError, KeyError) as exc:
+            raise AutomationError("The Google service account key is not a valid JSON key file") from exc
+        return AuthorizedSession(creds)
 
     def _range(self, cells: str = "") -> str:
         name = "'" + self.tab.replace("'", "''") + "'"

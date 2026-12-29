@@ -13,7 +13,7 @@ export const POST = route("public", [20, 60], async ({ req, params }) => {
   const { config, schedule, target, name } = await body(req, z.strictObject({ config: configInput.extend({ secrets: z.strictObject({}) }), schedule: scheduleInput, target: z.enum(["docker", "github"]).default("docker"), name: nameInput.optional() }), MAX_BODY);
   const t = await getTemplate(params.id!);
   if (!t) throw new AppError(404, "Automation not found.", "not_found");
-  const result = validateConfig(t.fields, config, { existingSecrets: t.fields.filter(isSecret).map((f) => f.key), connected: t.fields.flatMap((f) => (f.type === "oauth" ? [f.integration!] : [])) });
+  const result = validateConfig(t.fields, config, { existingSecrets: t.fields.filter(isSecret).map((f) => f.key) });
   const problem = scheduleProblem(schedule);
   if (problem) result.errors.schedule = problem;
   if (Object.keys(result.errors).length) throw new AppError(400, "Check the highlighted settings.", "invalid_config", result.errors);

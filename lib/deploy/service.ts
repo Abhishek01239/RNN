@@ -1,9 +1,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { brand } from "../brand";
+import { env } from "../env";
 import { AppError } from "../errors";
 import { githubFor } from "../github/connection";
-import { listConnections, loadCredential, setConnectionStatus } from "../integrations/store";
+import { loginApps } from "../connect/apps";
+import { listConnections, loadCredential, setConnectionStatus, type Connection } from "../integrations/store";
 import { log } from "../log";
 import { scheduleProblem, toCron, type Schedule } from "../schedule";
 import { adminClient, audit, must } from "../supabase/server";
@@ -39,9 +41,15 @@ export async function getAutomation(userId: string, id: string): Promise<Automat
   return row;
 }
 
+/** connected: credentials that are copied into the repository as a secret. logins: accounts whose token is lent to each run. */
+export function usable(all: Connection[]) {
+  const ok = all.filter((c) => c.status === "connected"), lent = (c: Connection) => c.method === "login" && loginApps[c.integration_id]?.kind === "token";
+  return { connected: ok.filter((c) => !lent(c)).map((c) => c.integration_id), logins: ok.filter(lent).map((c) => c.integration_id) };
+}
+
 async function check(userId: string, t: Template, req: Pick<DeployRequest, "config" | "schedule">, existing?: { values: Record<string, unknown>; secret_keys: string[] }) {
-  const connected = (await listConnections(userId)).filter((c) => c.status === "connected").map((c) => c.integration_id);
-  const config = validateConfig(t.fields, req.config, { connected, existingSecrets: existing?.secret_keys, existingFiles: existing?.values });
+  const { connected, logins } = usable(await listConnections(userId));
+  const config = validateConfig(t.fields, req.config, { connected, logins, existingSecrets: existing?.secret_keys, existingFiles: existing?.values });
   const problem = scheduleProblem(req.schedule);
   if (problem) config.errors.schedule = problem;
   if (req.schedule.every !== "manual" && !t.meta.triggers.schedule) config.errors.schedule = "This automation only runs when you start it";
@@ -81,15 +89,15 @@ export async function updateAutomation(userId: string, id: string, req: Omit<Dep
   const t = await getTemplate(a.template_id);
   if (!t) throw new AppError(409, "This automation was removed from the marketplace, so it cannot be redeployed. Your copy keeps running.", "template_gone");
   if (t.source === "official") await syncOfficial(t.meta.id);
-  const saved = must(await db.from("automation_configurations").select("values,secret_keys").eq("automation_id", id).single()) as { values: Record<string, unknown>; secret_keys: string[] };
+  const saved = must(await db.from("automation_configurations").select("values,secret_keys,logins").eq("automation_id", id).single()) as { values: Record<string, unknown>; secret_keys: string[]; logins: string[] };
   const config = await check(userId, t, req, saved);
   const cron = toCron(req.schedule, parseInt(id.slice(0, 4), 16));
   const next: Automation = { ...a, name: req.name, cron, timezone: req.schedule.timezone, template_version: t.meta.version };
-  return { id, ...(await execute(next, t, config, req.repo ?? { mode: "existing", repo: a.location.repo ?? "" }, req.runNow, "redeploy", saved.secret_keys)) };
+  return { id, ...(await execute(next, t, config, req.repo ?? { mode: "existing", repo: a.location.repo ?? "" }, req.runNow, "redeploy", saved.secret_keys, saved.logins)) };
 }
 
 /** Claims the automation, then deploys in the background (`finished`). Records every step. The status turns active only after GitHub confirms the workflow. */
-async function execute(a: Automation, t: Template, config: ConfigResult, repo: RepoChoice, runNow: boolean, action: "deploy" | "redeploy", hadSecrets: string[] = []) {
+async function execute(a: Automation, t: Template, config: ConfigResult, repo: RepoChoice, runNow: boolean, action: "deploy" | "redeploy", hadSecrets: string[] = [], hadLogins: string[] = []) {
   const db = adminClient(), provider = await providerFor(a);
   // A server that stopped halfway leaves a "running" row behind. Free it after ten minutes.
   must(await db.from("deployment_records").update({ status: "failed", error: "The deployment was interrupted. Deploy again to continue.", error_code: "interrupted", finished_at: new Date().toISOString() })
@@ -107,20 +115,20 @@ async function execute(a: Automation, t: Template, config: ConfigResult, repo: R
     const result = await provider.deploy({
       slug: a.slug, message: `${action === "deploy" ? "Add" : "Update"} ${a.slug}\n\n${t.meta.id} ${t.meta.version}, deployed with ${brand.name}`,
       files: await automationFiles(t, config), keepFiles: Object.values(config.files).filter((f) => f.data === undefined).map((f) => `files/${f.name}`),
-      workflow: workflowYaml(t, { slug: a.slug, name: a.name, cron: a.cron, timezone: a.timezone, secretPrefix: prefix(a.id) }, `automations/${a.slug}`, wanted),
+      workflow: workflowYaml(t, { slug: a.slug, name: a.name, cron: a.cron, timezone: a.timezone, secretPrefix: prefix(a.id) }, `automations/${a.slug}`, wanted, config.logins.length ? env.appUrl : ""),
       secrets: Object.fromEntries(Object.entries(values).map(([k, v]) => [secretName(prefix(a.id), k), v])),
       staleSecrets: hadSecrets.filter((k) => !wanted.includes(k)).map((k) => secretName(prefix(a.id), k)),
       repo, location: a.location, runNow, paused: wasPaused,
     }, {
       step: async (id, state, detail) => {
         Object.assign(steps.find((s) => s.id === id)!, { state, detail });
-        // Recorded as soon as they are in GitHub, so a later failure or removal still cleans them up
-        if (id === "secrets" && state === "done") must(await db.from("automation_configurations").update({ secret_keys: wanted }).eq("automation_id", a.id));
+        // Recorded as soon as they are in GitHub, so a later failure or removal still cleans them up. The first run needs its logins before we finish.
+        if (id === "secrets" && state === "done") must(await db.from("automation_configurations").update({ secret_keys: wanted, logins: [...new Set([...hadLogins, ...config.logins])] }).eq("automation_id", a.id));
         must(await db.from("deployment_records").update({ steps }).eq("id", record.id));
       },
       located: async (location) => { located = location; must(await db.from("user_automations").update({ location }).eq("id", a.id)); },
     });
-    must(await db.from("automation_configurations").update({ values: config.values, secret_keys: wanted, updated_at: new Date().toISOString() }).eq("automation_id", a.id));
+    must(await db.from("automation_configurations").update({ values: config.values, secret_keys: wanted, logins: config.logins, updated_at: new Date().toISOString() }).eq("automation_id", a.id));
     must(await db.from("user_automations").update({ status: wasPaused ? "paused" : "active", status_detail: null, location: result.location, name: a.name, cron: a.cron, timezone: a.timezone, template_version: a.template_version, last_synced_at: null }).eq("id", a.id));
     must(await db.from("deployment_records").update({ status: "succeeded", commit_sha: result.commit, finished_at: new Date().toISOString() }).eq("id", record.id));
     await audit(a.user_id, `automation.${action}`, a.id, { template: t.meta.id, repo: result.location.repo });
@@ -194,6 +202,6 @@ export async function removeAutomation(userId: string, id: string, forget: boole
     await (await providerFor(a)).remove(ready(a), cfg.secret_keys.map((k) => secretName(prefix(id), k)), `Remove ${a.slug}`);
   }
   must(await db.from("user_automations").update({ status: "removed", status_detail: null }).eq("id", id));
-  must(await db.from("automation_configurations").update({ values: {}, secret_keys: [] }).eq("automation_id", id));
+  must(await db.from("automation_configurations").update({ values: {}, secret_keys: [], logins: [] }).eq("automation_id", id));
   await audit(userId, forget ? "automation.forget" : "automation.remove", id);
 }

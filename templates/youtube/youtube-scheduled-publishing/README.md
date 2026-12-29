@@ -16,17 +16,18 @@ Reads a CSV list of videos, uploads each as private and lets YouTube publish it 
 
 ## Before you start
 
-- A Google Cloud project with the YouTube Data API enabled.
-- An OAuth client and a refresh token with the youtube.upload scope.
+- A YouTube channel to log in with, or your own Google Cloud project with the YouTube Data API enabled.
+- Only for your own project: an OAuth client and a refresh token with the youtube.upload scope.
 - A public CSV link with your video list.
 
 ## Settings
 
 | Key | Setting | Type | Required |
 | --- | --- | --- | --- |
-| `youtube_client_id` | Google OAuth client ID | secret | Yes |
-| `youtube_client_secret` | Google OAuth client secret | secret | Yes |
-| `youtube_refresh_token` | YouTube refresh token | secret | Yes |
+| `use_login` | YouTube account | oauth | No |
+| `youtube_client_id` | Google OAuth client ID | secret | Yes, if shown |
+| `youtube_client_secret` | Google OAuth client secret | secret | Yes, if shown |
+| `youtube_refresh_token` | YouTube refresh token | secret | Yes, if shown |
 | `queue_url` | Link to the video list (CSV) | text | Yes |
 | `max_per_run` | Videos per run | number | No |
 | `made_for_kids` | These videos are made for kids | checkbox | No |
@@ -56,6 +57,10 @@ Uploads count toward your Google project's daily YouTube API quota.
 
 ## Troubleshooting
 
+**The login has ended**
+
+Open Integrations on the site and log in to the account again. You do not have to redeploy.
+
 **Google sign-in answered with HTTP 400**
 
 The refresh token expired. Tokens from a Google project in Testing mode last 7 days; publish the consent screen and create a new one.
@@ -66,6 +71,7 @@ YouTube locks uploads from unverified API projects as private. Request an API au
 
 ## Versions
 
+- 1.1.0 (2026-12-29): You can log in to the account instead of creating your own key.
 - 1.0.0 (2026-12-29): First release.
 
 License: MIT

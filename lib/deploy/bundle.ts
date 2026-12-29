@@ -10,7 +10,7 @@ const zip = (files: FileMap) => zipSync(Object.fromEntries(Object.entries(files)
 
 /** The plain source, with example settings and a GitHub workflow to copy. */
 export async function sourceZip(t: Template) {
-  const values = Object.fromEntries(t.fields.filter((f) => !["secret", "credentials", "oauth"].includes(f.type)).map((f) => [f.key, f.default ?? (f.type === "multiselect" ? [] : f.type === "checkbox" ? false : "")]));
+  const values = Object.fromEntries(t.fields.filter((f) => !["secret", "credentials"].includes(f.type)).map((f) => [f.key, f.default ?? (f.type === "multiselect" ? [] : f.type === "checkbox" || f.type === "oauth" ? false : "")]));
   const files = await automationFiles(t, { values, files: {} });
   const root = t.meta.id, secrets = secretFields(t.fields).map((f) => f.key);
   return zip(Object.fromEntries([

@@ -4,7 +4,7 @@ import io
 import os
 from datetime import datetime, timezone
 
-from runtime import AutomationError, State, config, download, need, request, run, secret, summary
+from runtime import AutomationError, State, config, download, login_token, need, request, run, secret, summary
 
 NEEDED = {"id", "image_url", "title", "publish_at"}
 
@@ -28,7 +28,7 @@ def main() -> None:
     due = due[: int(cfg.get("max_per_run") or 1)]
     if not due:
         return summary("No pins are due.")
-    token = request("POST", f"{api}/oauth/token", what="Pinterest sign-in",
+    token = login_token() or request("POST", f"{api}/oauth/token", what="Pinterest sign-in",
                     auth=(secret("pinterest_app_id"), secret("pinterest_app_secret")),
                     data={"grant_type": "refresh_token", "refresh_token": secret("pinterest_refresh_token")}).json()["access_token"]
     for row in due:

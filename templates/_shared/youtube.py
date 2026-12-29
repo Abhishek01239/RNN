@@ -1,14 +1,17 @@
-"""YouTube uploads with an OAuth refresh token that belongs to the channel owner."""
+"""YouTube uploads with the channel owner's login, or with their own Google project."""
 from __future__ import annotations
 
 import os
 import tempfile
 from typing import Any
 
-from runtime import AutomationError, request, secret
+from runtime import AutomationError, login_token, request, secret
 
 
 def access_token() -> str:
+    token = login_token()
+    if token:
+        return token
     url = os.environ.get("GOOGLE_TOKEN_API", "https://oauth2.googleapis.com/token")
     res = request("POST", url, what="Google sign-in", data={
         "client_id": secret("youtube_client_id"), "client_secret": secret("youtube_client_secret"),

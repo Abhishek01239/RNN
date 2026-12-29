@@ -3,7 +3,7 @@
  * and a dispatched workflow really runs: secrets are decrypted and the committed main.py is started with Python.
  */
 import { spawn } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -18,6 +18,15 @@ export async function startGitHub({ port = 0, env = {} } = {}) {
   const gh = { repos: new Map(), tokens: new Map(), codes: new Map(), refresh: new Set(), expires: 0, calls: [], fail: new Map(), revoked: [], user: "octo-user", scopes: "repo,workflow" };
   const blobs = new Map(), trees = new Map(), commits = new Map();
   let ids = 100;
+  const signer = generateKeyPairSync("rsa", { modulusLength: 2048 }), jwk = { ...signer.publicKey.export({ format: "jwk" }), kid: "run-key", alg: "RS256", use: "sig" };
+  /** What GitHub signs for a workflow run. A test can change claims, the header or the key to try to cheat. */
+  gh.identity = (claims = {}, header = {}, key = signer.privateKey) => {
+    const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"), now = Math.floor(Date.now() / 1000);
+    const text = `${part({ typ: "JWT", alg: "RS256", kid: "run-key", ...header })}.${part({ iss: gh.url, iat: now, nbf: now - 5, exp: now + 300, run_id: "1", ...claims })}`;
+    return `${text}.${createSign("RSA-SHA256").update(text).sign(key, "base64url")}`;
+  };
+  gh.strangerKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
+  gh.claims = (repo, wf) => ({ repository: repo, repository_id: String(gh.repos.get(repo).id), workflow_ref: `${repo}/${wf}@refs/heads/main` });
   const putTree = (files) => { const id = sha(JSON.stringify(Object.entries(files).sort())); trees.set(id, files); return id; };
   const putBlob = (buf) => { const id = sha(buf); blobs.set(id, buf); return id; };
   const commitTo = (r, files) => { const c = { sha: sha(randomBytes(8)), tree: putTree(files), parent: r.head }; commits.set(c.sha, c); r.head = c.sha; register(r); };
@@ -28,7 +37,7 @@ export async function startGitHub({ port = 0, env = {} } = {}) {
   gh.secrets = (repo) => { const r = gh.repos.get(repo); return Object.fromEntries([...r.secrets].map(([k, v]) => [k, open(r, v)])); };
   const open = (r, v) => sodium.to_string(sodium.crypto_box_seal_open(sodium.from_base64(v, sodium.base64_variants.ORIGINAL), r.keys.publicKey, r.keys.privateKey));
   gh.addRepo = (full_name, extra = {}) => {
-    const r = { full_name, private: true, archived: false, default_branch: "main", permissions: { push: true }, secrets: new Map(), workflows: new Map(), runs: [], keys: sodium.crypto_box_keypair(), ...extra };
+    const r = { id: ids++, full_name, private: true, archived: false, default_branch: "main", permissions: { push: true }, secrets: new Map(), workflows: new Map(), runs: [], keys: sodium.crypto_box_keypair(), ...extra };
     gh.repos.set(full_name, r);
     if (!extra.empty) commitTo(r, { "README.md": putBlob(Buffer.from("# Hi")) });
     return r;
@@ -53,7 +62,8 @@ export async function startGitHub({ port = 0, env = {} } = {}) {
     const tmp = mkdtempSync(path.join(os.tmpdir(), "run-"));
     for (const [f, b] of Object.entries(files)) { mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); writeFileSync(path.join(tmp, f), blobs.get(b)); }
     const dir = job.defaults.run["working-directory"], step = job.steps.find((s) => s.name === "Run");
-    const secrets = Object.fromEntries(Object.entries(step.env ?? {}).map(([k, v]) => [k, open(r, r.secrets.get(/secrets\.(\w+)/.exec(v)[1]))]));
+    const secrets = Object.fromEntries(Object.entries(step.env ?? {}).map(([k, v]) => [k, /secrets\./.test(v) ? open(r, r.secrets.get(/secrets\.(\w+)/.exec(v)[1])) : v]));
+    if (doc.permissions["id-token"] === "write") Object.assign(secrets, { ACTIONS_ID_TOKEN_REQUEST_URL: `${gh.url}/identity?workflow=${encodeURIComponent(`${r.full_name}|${wf.path}`)}`, ACTIONS_ID_TOKEN_REQUEST_TOKEN: "run-proof" });
     const child = spawn("python3", ["main.py"], { cwd: path.join(tmp, dir), env: { PATH: process.env.PATH, HOME: process.env.HOME, GITHUB_ACTIONS: "true", ...env, ...secrets } });
     let out = "";
     child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
@@ -117,7 +127,7 @@ export async function startGitHub({ port = 0, env = {} } = {}) {
     if ((x = /^\/actions\/jobs\/(\d+)\/logs$/.exec(s))) { const run = r.runs.find((u) => String(u.id) === x[1]); return run?.log ? [200, run.log] : [404, { message: "Not Found" }]; }
     return [404, { message: `not in the stand-in: ${s}` }];
   }
-  const view = (r) => ({ full_name: r.full_name, private: r.private, archived: r.archived, default_branch: r.default_branch, permissions: r.permissions });
+  const view = (r) => ({ id: r.id, full_name: r.full_name, private: r.private, archived: r.archived, default_branch: r.default_branch, permissions: r.permissions });
 
   const server = http.createServer(async (req, res) => {
     let text = ""; for await (const part of req) text += part;
@@ -131,7 +141,9 @@ export async function startGitHub({ port = 0, env = {} } = {}) {
       res.writeHead(302, { Location: back.toString() }); return res.end();
     }
     let out;
-    if (url.pathname === "/login/oauth/access_token") {
+    if (url.pathname === "/.well-known/jwks") out = [200, { keys: [jwk] }];
+    else if (url.pathname === "/identity") out = req.headers.authorization === "Bearer run-proof" ? [200, { value: gh.identity({ ...gh.claims(...q.get("workflow").split("|")), aud: q.get("audience") }) }] : [401, {}];
+    else if (url.pathname === "/login/oauth/access_token") {
       const c = gh.codes.get(data.code); gh.codes.delete(data.code);
       const renew = data.grant_type === "refresh_token" && data.client_secret === "test-client-secret" && gh.refresh.delete(data.refresh_token); // works once
       const ok = renew || c && data.client_secret === "test-client-secret" && createHash("sha256").update(data.code_verifier ?? "").digest("base64url") === c.challenge;

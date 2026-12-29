@@ -6,7 +6,7 @@ export interface FileInput { name: string; data?: string }
 /** A new value, the user's saved connection, or the value already stored in their repository. */
 export type SecretInput = { value: string } | { saved: true } | { keep: true };
 export interface ConfigInput { values: Record<string, unknown>; secrets: Record<string, SecretInput> }
-export interface ConfigResult { values: Record<string, Value>; secrets: Record<string, SecretInput>; files: Record<string, FileInput>; errors: Record<string, string> }
+export interface ConfigResult { values: Record<string, Value>; secrets: Record<string, SecretInput>; files: Record<string, FileInput>; logins: string[]; errors: Record<string, string> }
 
 export const MAX_FILE_BYTES = 1_000_000;
 
@@ -14,22 +14,22 @@ export function isVisible(field: Field, fields: Field[], values: Record<string, 
   if (!field.show_if) return true;
   const parent = fields.find((f) => f.key === field.show_if!.key);
   if (!parent || !isVisible(parent, fields, values)) return false;
-  const value = values[parent.key] ?? parent.default ?? (parent.type === "checkbox" ? false : undefined);
+  const value = values[parent.key] ?? parent.default ?? (parent.type === "checkbox" || parent.type === "oauth" ? false : undefined);
   return field.show_if.equals.some((v) => v === value);
 }
 
 export function defaults(fields: Field[]): Record<string, unknown> {
-  return Object.fromEntries(fields.filter((f) => !isSecret(f) && f.type !== "oauth")
-    .map((f) => [f.key, f.default ?? (f.type === "checkbox" ? false : f.type === "multiselect" ? [] : "")]));
+  return Object.fromEntries(fields.filter((f) => !isSecret(f))
+    .map((f) => [f.key, f.default ?? (f.type === "checkbox" || f.type === "oauth" ? false : f.type === "multiselect" ? [] : "")]));
 }
 
 export const safeFileName = (name: string) =>
   name.split(/[\\/]/).pop()!.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[.-]+/, "").slice(-80) || "file";
 
 export function validateConfig(fields: Field[], input: ConfigInput, context: {
-  existingSecrets?: string[]; existingFiles?: Record<string, unknown>; connected?: string[];
+  existingSecrets?: string[]; existingFiles?: Record<string, unknown>; connected?: string[]; logins?: string[];
 } = {}): ConfigResult {
-  const out: ConfigResult = { values: {}, secrets: {}, files: {}, errors: {} };
+  const out: ConfigResult = { values: {}, secrets: {}, files: {}, logins: [], errors: {} };
   const known = new Set(fields.map((f) => f.key));
   for (const key of [...Object.keys(input.values), ...Object.keys(input.secrets)]) {
     if (!known.has(key)) out.errors[key] = "This setting does not exist in this automation";
@@ -38,7 +38,11 @@ export function validateConfig(fields: Field[], input: ConfigInput, context: {
     if (!isVisible(f, fields, input.values)) continue;
     const fail = (message: string) => { out.errors[f.key] = message; };
     if (f.type === "oauth") {
-      if (f.required && !context.connected?.includes(f.integration!)) fail("Connect this account first");
+      // On: use the account the user logged in to. Off: the fields for their own key are shown instead.
+      const on = input.values[f.key] === true;
+      if (on ? !context.logins?.includes(f.integration!) : f.required) fail("Connect this account first");
+      out.values[f.key] = on;
+      if (on) out.logins.push(f.integration!);
       continue;
     }
     if (isSecret(f)) {

@@ -19,7 +19,13 @@ export function Row({ id, label, help, error, optional, children }: { id: string
   );
 }
 
-function Secret({ field: f, value, onChange, stored, connected, error }: { field: Field; value?: SecretInput; onChange: (v?: SecretInput) => void; stored: boolean; connected?: string; error?: string }) {
+export interface Login { name: string; account: string | null }
+/** Leaves for the service's login page and comes back to this form. */
+function LoginLink({ id, login, onLeave, ...rest }: { id: string; login: Login; onLeave: () => void }) {
+  return <a {...rest} className="btn btn-main" href={`/api/connect/${id}`} onClick={(e) => { onLeave(); e.currentTarget.href = `/api/connect/${id}?next=${encodeURIComponent(location.pathname)}`; }}>Connect {login.name}</a>;
+}
+
+function Secret({ field: f, value, onChange, stored, connected, login, onLeave, error }: { field: Field; value?: SecretInput; onChange: (v?: SecretInput) => void; stored: boolean; connected?: string; login?: Login; onLeave: () => void; error?: string }) {
   const [show, setShow] = useState(false), [replace, setReplace] = useState(false);
   const id = `f-${f.key}`, typed = value && "value" in value ? value.value : "";
   const saved = Boolean(value && "saved" in value);
@@ -27,6 +33,7 @@ function Secret({ field: f, value, onChange, stored, connected, error }: { field
   return (
     <div>
       {connected && <label className="mb-2 flex min-h-11 items-center gap-3 rounded-md bg-blue-wash px-3"><input type="checkbox" className="size-5 accent-blue" checked={saved} onChange={(e) => onChange(e.target.checked ? { saved: true } : undefined)} /><span>Use my saved connection for {f.label.toLowerCase()} ({connected})</span></label>}
+      {!connected && login && f.integration && <div className="mb-3"><LoginLink id={f.integration} login={login} onLeave={onLeave} /><p className="mt-2 text-sm text-soft">Or paste it yourself:</p></div>}
       {!saved && <Row id={id} label={f.label} help={f.help} error={error} optional={!f.required}>{(p) => f.multiline
         ? <textarea {...p} rows={4} autoComplete="off" spellCheck={false} className="input font-mono text-sm" value={typed} onChange={(e) => onChange({ value: e.target.value })} />
         : <div className="flex gap-2"><input {...p} type={show ? "text" : "password"} autoComplete="new-password" spellCheck={false} className="input" value={typed} onChange={(e) => onChange({ value: e.target.value })} /><button type="button" className="btn px-3" aria-label={show ? "Hide the value" : "Show the value"} onClick={() => setShow(!show)}>{show ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}</button></div>}</Row>}
@@ -34,10 +41,20 @@ function Secret({ field: f, value, onChange, stored, connected, error }: { field
   );
 }
 
-export function ConfigField(props: { field: Field; value: unknown; secret?: SecretInput; error?: string; stored: boolean; connected?: string; onValue: (v: unknown) => void; onSecret: (v?: SecretInput) => void; onError: (m: string) => void }) {
+export function ConfigField(props: { field: Field; value: unknown; secret?: SecretInput; error?: string; stored: boolean; connected?: string; login?: Login; onLeave: () => void; onValue: (v: unknown) => void; onSecret: (v?: SecretInput) => void; onError: (m: string) => void }) {
   const { field: f, value, error, onValue } = props, id = `f-${f.key}`;
-  if (isSecret(f)) return <Secret field={f} value={props.secret} onChange={props.onSecret} stored={props.stored} connected={props.connected} error={error} />;
-  if (f.type === "oauth") return <Row id={id} label={f.label} help={f.help} error={error}>{(p) => <p {...p}>{props.connected ? `Connected as ${props.connected}` : <a className="link" href="/integrations">Connect this account</a>}</p>}</Row>;
+  if (isSecret(f)) return <Secret field={f} value={props.secret} onChange={props.onSecret} stored={props.stored} connected={props.connected} login={props.login} onLeave={props.onLeave} error={error} />;
+  if (f.type === "oauth") {
+    if (!props.login) return null; // the fields for an own key are shown instead
+    const on = value === true, { login } = props;
+    return (
+      <fieldset aria-describedby={error ? `${id}-error` : undefined}><legend className="mb-1 font-semibold">{f.label}</legend>
+        <div className="flex flex-wrap gap-x-6">{([[true, `Log in with ${login.name}`], [false, "Use my own key"]] as const).map(([v, l]) => <label key={l} className="flex min-h-11 items-center gap-2.5"><input type="radio" name={id} className="size-5 accent-blue" checked={on === v} onChange={() => onValue(v)} />{l}</label>)}</div>
+        {on && <div className="mt-2">{login.account ? <p>Connected as <strong>{login.account}</strong>. <a className="link" href="/integrations">Change</a></p> : <LoginLink id={f.integration!} login={login} onLeave={props.onLeave} />}{f.help && <p className="mt-2 text-sm text-soft">{f.help}</p>}</div>}
+        {error && <p id={`${id}-error`} className="mt-1.5 font-medium text-bad">{error}</p>}
+      </fieldset>
+    );
+  }
   if (f.type === "checkbox") return <div><label className="flex items-start gap-3 py-1"><input id={id} type="checkbox" className="mt-0.5 size-5 accent-blue" checked={Boolean(value)} onChange={(e) => onValue(e.target.checked)} /><span><span className="font-semibold">{f.label}</span>{f.help && <span className="block text-sm text-soft">{f.help}</span>}</span></label>{error && <p className="text-bad">{error}</p>}</div>;
   if (f.type === "radio" || f.type === "multiselect") {
     const list = Array.isArray(value) ? value as string[] : [];

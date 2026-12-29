@@ -5,7 +5,8 @@ import { Time } from "@/components/time";
 import { PageHead, StatusTag } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin";
 import { env, hasGitHub } from "@/lib/env";
-import { integrations } from "@/lib/integrations/catalog";
+import { callbackUrl, loginApps, loginReady } from "@/lib/connect/apps";
+import { integrationById, integrations } from "@/lib/integrations/catalog";
 import { adminClient, must } from "@/lib/supabase/server";
 import { officialTemplates } from "@/lib/templates/registry";
 
@@ -29,6 +30,8 @@ export default async function Admin() {
     <div className="wrap max-w-5xl py-10">
       <PageHead title="Admin" />
       <Part title="Platform health"><dl className="border-t border-rule">{health.map(([k, ok, d]) => <div key={k} className="flex flex-wrap gap-x-4 border-b border-rule py-3"><dt className="w-48 font-semibold">{k}</dt><dd className={ok ? "text-ok" : "text-warn"}>{ok ? "OK" : "Check"}</dd><dd className="text-soft">{d}</dd></div>)}</dl></Part>
+      <Part title="Logins"><p className="mb-3 text-soft">Register one app per service, then add its two keys in your hosting settings and redeploy. Every app uses this redirect address: <code className="[overflow-wrap:anywhere]">{callbackUrl()}</code></p>
+        <ul className="border-t border-rule">{Object.entries(loginApps).map(([id, app]) => <li key={id} className="flex flex-wrap gap-x-4 border-b border-rule py-3"><span className="w-48 font-semibold">{integrationById(id)?.name}</span><span className={loginReady(id) ? "text-ok" : "text-soft"}>{loginReady(id) ? "Keys are set" : "Not set up"}</span><code className="text-soft [overflow-wrap:anywhere]">{app.keys}_CLIENT_ID, {app.keys}_CLIENT_SECRET</code></li>)}</ul></Part>
       <Part title="Deployments in the last 7 days"><p>{deployments!.length} started, {failed.length} failed.</p>{codes.size > 0 && <ul className="mt-2 border-t border-rule">{[...codes].sort((a, b) => b[1] - a[1]).map(([c, n]) => <li key={c} className="flex justify-between border-b border-rule py-2"><code>{c}</code><span>{n}</span></li>)}</ul>}</Part>
       <Part title={`Submissions to review (${waiting.length})`}>{submissions!.length ? <ul className="border-t border-rule">{submissions!.map((s) => <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule py-3"><Link href={`/admin/submissions/${s.id}`} className="link flex-1">{s.name}</Link><span className="text-soft">{s.author_name}</span><Time value={s.created_at} /><StatusTag status={s.status} /></li>)}</ul> : <p className="text-soft">No submissions yet.</p>}</Part>
       <Part title="Automations"><SyncTemplates /><div className="mt-4 border-t border-rule">{templates!.map((t) => <TemplateRow key={`${t.id}-${t.status}`} t={t} categories={categories!} />)}</div></Part>

@@ -14,10 +14,10 @@ const featured = [...read("lib/templates/registry.ts").match(/FEATURED = new Set
 writeFileSync(path.join(out, "data.json"), JSON.stringify({ templates, shared: texts("templates/_shared", ".py"), docker: { "scheduler.py": read("templates/_docker/scheduler.py") }, docs: texts("content/docs", ".md"), featured }));
 
 const shim = (f) => path.join(root, "site/shims", f);
-const swaps = [[/^server-only$/, null], [/^next\/(link|navigation)$/, "navigation.tsx"], [/templates\/registry$/, "registry.ts"], [/lib\/client$/, "client.ts"], [/lib\/docs$/, "docs.ts"], [/(supabase\/server|integrations\/store|lib\/env)$/, "server.ts"]];
+const swaps = [[/^server-only$/, null], [/^next\/(link|navigation)$/, "navigation.tsx"], [/templates\/registry$/, "registry.ts"], [/lib\/client$/, "client.ts"], [/lib\/docs$/, "docs.ts"], [/(supabase\/server|integrations\/store|connect\/(?:apps|form)|lib\/env)$/, "server.ts"]];
 await build({
   entryPoints: [path.join(root, "site/main.tsx")], outfile: path.join(out, "app.js"), bundle: true, minify: true, format: "iife", target: "es2022", jsx: "automatic", legalComments: "none",
-  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_EDITION": '"static"', "process.env.NEXT_PUBLIC_BRAND_NAME": JSON.stringify(process.env.NEXT_PUBLIC_BRAND_NAME ?? ""), "process.env.NEXT_PUBLIC_BRAND_TAGLINE": JSON.stringify(process.env.NEXT_PUBLIC_BRAND_TAGLINE ?? "") },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_CONTACT_EMAIL": "undefined", "process.env.NEXT_PUBLIC_EDITION": '"static"', "process.env.NEXT_PUBLIC_BRAND_NAME": JSON.stringify(process.env.NEXT_PUBLIC_BRAND_NAME ?? ""), "process.env.NEXT_PUBLIC_BRAND_TAGLINE": JSON.stringify(process.env.NEXT_PUBLIC_BRAND_TAGLINE ?? "") },
   plugins: [{ name: "swaps", setup(b) {
     b.onResolve({ filter: /.*/ }, (a) => { for (const [test, file] of swaps) if (test.test(a.path)) return file ? { path: shim(file) } : { path: a.path, namespace: "empty" }; });
     b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "" }));

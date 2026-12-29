@@ -118,7 +118,7 @@
     },
     {
       "key": "slack_webhook_url",
-      "type": "secret",
+      "type": "credentials",
       "label": "Slack webhook URL",
       "help": "Create a Slack app, turn on Incoming Webhooks, then copy the URL.",
       "required": true,
@@ -127,7 +127,8 @@
         "equals": [
           "slack"
         ]
-      }
+      },
+      "integration": "slack"
     }
   ]
 }

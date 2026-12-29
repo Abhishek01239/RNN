@@ -1,9 +1,11 @@
 # Connecting external tools
 
 <!-- account -->
-There are two ways to give an automation access to a tool.
+There are three ways to give an automation access to a tool.
 
-**Saved connection.** On [Integrations](/integrations), connect Google Sheets, Telegram or Discord once and reuse it. We test it first, then store it encrypted.
+**Log in.** Where you see **Connect**, log in at the service and approve. There is no key to create. The renewal code stays with us, encrypted, and each run on GitHub borrows a short-lived token for the one service it uses. Your repository holds no password. This works for automations that {{brand}} deploys to GitHub.
+
+**Saved connection.** On [Integrations](/integrations), paste a key for Google Sheets, Telegram or Discord once and reuse it. We test it first, then store it encrypted.
 
 **In the automation.** Enter the key while you deploy. It goes to your repository's secrets, and we keep no copy.
 
@@ -14,7 +16,7 @@ There are two ways to give an automation access to a tool.
 2. Send your new bot any message. Bots cannot write to you first.
 3. Find your chat ID with [@userinfobot](https://t.me/userinfobot).
 
-## Google Sheets
+## Google Sheets with your own key
 
 1. In [Google Cloud](https://console.cloud.google.com/), create a project and enable the **Google Sheets API**.
 2. Create a **service account**, then a **JSON key** for it.

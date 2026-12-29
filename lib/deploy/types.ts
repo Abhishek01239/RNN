@@ -5,7 +5,7 @@ export type StepState = "waiting" | "running" | "done" | "failed";
 export interface Step { id: string; label: string; state: StepState; detail?: string }
 export interface Run { id: string; attempt: number; trigger: string; status: ExecutionStatus; startedAt: string | null; finishedAt: string | null; url: string }
 /** Saved with the automation. `created` steps let a failed deployment continue instead of starting over. */
-export interface Location { repo: string; branch: string; dir: string; workflow: string; workflow_id?: number; private?: boolean }
+export interface Location { repo: string; branch: string; dir: string; workflow: string; workflow_id?: number; repo_id?: number; private?: boolean }
 export type RepoChoice = { mode: "existing"; repo: string } | { mode: "create"; name: string; private: boolean };
 
 export interface DeployInput {

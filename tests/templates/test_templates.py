@@ -168,6 +168,32 @@ def test_youtube_schedule(deploy, server):
     assert [s["snippet"]["title"] for s in server.sent("/upload/youtube/v3/videos")] == ["Next", "Later"]
 
 
+@pytest.mark.parametrize("template,service", [("sheet-duplicate-cleaner", "google_sheets"), ("youtube-video-upload", "youtube"), ("pinterest-scheduled-publishing", "pinterest")])
+def test_account_login(deploy, server, sheet, monkeypatch, template, service):
+    """No key anywhere: the run proves itself to the site and borrows a token."""
+    fake = sheet([["Email"], ["a"], ["a"]])
+    youtube(server)
+    server.routes |= {"GET /identity": {"value": "signed-by-github"}, "GET /api/connections/token": {"access_token": "borrowed-token"},
+                      "GET /q.csv": "id,image_url,title,publish_at\na,https://x/i.png,Due,2020-01-01T00:00Z\n", "POST /pins": (201, {"id": "9"})}
+    run = deploy(template, {"use_login": True, "spreadsheet_id": "sheet123", "worksheet_name": "Sheet1", "match_columns": "Email", "video_url": server.url + "/v.mp4", "title": "Hi",
+                            "board_id": "5", "queue_url": server.url + "/q.csv"})
+    (run.folder / "automation.json").write_text(json.dumps({"login": service}))
+    code, out = run()
+    assert code == 1 and "Account login works only" in out  # not on GitHub
+    for key, value in {"ACTIONS_ID_TOKEN_REQUEST_URL": server.url + "/identity?api-version=2.0", "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "proof", "LOGIN_URL": server.url}.items():
+        monkeypatch.setenv(key, value)
+    code, out = run()
+    assert code == 0 and "borrowed-token" not in out, out
+    asked = {c["path"]: c for c in server.calls}
+    assert "api-version=2.0" in asked["/identity"]["query"] and "audience=http" in asked["/identity"]["query"]
+    assert asked["/api/connections/token"]["query"] == f"service={service}" and asked["/api/connections/token"]["headers"]["Authorization"] == "Bearer signed-by-github"
+    assert any(c["headers"].get("Authorization") == "Bearer borrowed-token" for c in server.calls)
+    server.routes["GET /api/connections/token"] = (409, {"error": "The login has ended. Log in again."})
+    (run.folder / "state.json").unlink(missing_ok=True)
+    code, out = run()
+    assert code == 1 and "The login has ended. Log in again." in out
+
+
 def test_pinterest(deploy, server):
     server.routes |= {"GET /q.csv": "id,image_url,title,publish_at,link\na,https://x/i.png,Due,2020-01-01T00:00Z,https://x\nb,https://x/i.png,Not yet,2099-01-01T00:00Z,\n",
                       "POST /oauth/token": {"access_token": "p"}, "POST /pins": (201, {"id": "9"})}

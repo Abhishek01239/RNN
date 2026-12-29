@@ -30,6 +30,8 @@ Copy the settings file first: `cp .env.example .env`
 4. In **Authentication > URL Configuration**, set the Site URL to your `APP_URL` and add `APP_URL/auth/confirm` to the redirect URLs.
 5. Before launch, set up your own SMTP server in Supabase. The built-in one sends only a few emails per hour.
 
+Logins for Google, Slack and other services are optional: see [docs/logins.md](docs/logins.md).
+
 ### 2. GitHub OAuth app
 
 1. Open https://github.com/settings/developers and select **New OAuth App**.

@@ -42,7 +42,8 @@ export const configSchema = z.strictObject({ fields: z.array(fieldSchema).max(50
     if (seen.has(f.key)) issue("is used twice");
     if (["select", "multiselect", "radio"].includes(f.type) && !f.options) issue("needs options");
     if (["credentials", "oauth"].includes(f.type) && !f.integration) issue("needs an integration");
-    if (["secret", "credentials"].includes(f.type) && f.default !== undefined) issue("a secret cannot have a default value");
+    if (["secret", "credentials", "oauth"].includes(f.type) && f.default !== undefined) issue("a secret or login cannot have a default value");
+    if (f.type === "oauth" && f.key !== "use_login") issue("a login field must use the key use_login");
     if (f.show_if && !seen.has(f.show_if.key)) issue(`show_if must name an earlier field, not ${f.show_if.key}`);
     seen.set(f.key, f);
   });

@@ -1,13 +1,26 @@
 {
   "fields": [
     {
+      "key": "use_login",
+      "type": "oauth",
+      "label": "Google account",
+      "help": "Works with any spreadsheet that this Google account can edit.",
+      "integration": "google_sheets"
+    },
+    {
       "key": "google_service_account",
       "type": "credentials",
       "label": "Google service account key",
       "help": "Paste the whole JSON key file. Share your spreadsheet with the client_email inside it.",
       "required": true,
       "integration": "google_sheets",
-      "multiline": true
+      "multiline": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "spreadsheet_id",

@@ -4,7 +4,7 @@ import { AppError } from "../errors";
 import { GitHub, isStatus, REPO, sleep } from "../github/client";
 import type { DeployHooks, DeployInput, DeploymentProvider, ExecutionStatus, Location, Run } from "./types";
 
-interface Repo { full_name: string; default_branch: string; private: boolean; archived: boolean; permissions?: { push?: boolean } }
+interface Repo { id: number; full_name: string; default_branch: string; private: boolean; archived: boolean; permissions?: { push?: boolean } }
 interface Workflow { id: number; state: string; path: string }
 interface ApiRun { id: number; run_attempt: number; event: string; status: string; conclusion: string | null; run_started_at: string | null; created_at: string; updated_at: string; html_url: string }
 interface TreeItem { path: string; mode: string; type: string; sha: string | null }
@@ -40,7 +40,7 @@ export class GitHubActions implements DeploymentProvider {
     try {
       await step("repo");
       const repo = await this.repository(input, at.repo);
-      at = { ...at, repo: repo.full_name, branch: repo.default_branch, private: repo.private, dir: `automations/${input.slug}`, workflow: `${input.slug}.yml` };
+      at = { ...at, repo: repo.full_name, repo_id: repo.id, branch: repo.default_branch, private: repo.private, dir: `automations/${input.slug}`, workflow: `${input.slug}.yml` };
       await hooks.located(at); // saved now, so a retry finds the repository it created
       await hooks.step("repo", "done", repo.full_name);
       const place = at as Location, base = `/repos/${place.repo}`;

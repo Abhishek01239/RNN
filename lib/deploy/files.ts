@@ -9,10 +9,11 @@ export interface Target { slug: string; name: string; cron: string | null; timez
 
 /** Everything the automation needs, without secrets. Paths are relative to its folder. */
 export async function automationFiles(t: Template, config: Pick<ConfigResult, "values" | "files">): Promise<FileMap> {
+  const login = t.fields.find((f) => f.type === "oauth")?.integration;
   const out: FileMap = {
     ...(await readShared(t.meta.shared)), ...t.files,
     "config.json": JSON.stringify(config.values, null, 2) + "\n",
-    "automation.json": JSON.stringify({ template: t.meta.id, version: t.meta.version, generated_by: brand.name }, null, 2) + "\n",
+    "automation.json": JSON.stringify({ template: t.meta.id, version: t.meta.version, generated_by: brand.name, ...(login ? { login } : {}) }, null, 2) + "\n",
   };
   for (const file of Object.values(config.files)) if (file.data !== undefined) out[`files/${file.name}`] = Buffer.from(file.data, "base64");
   return out;
@@ -31,16 +32,19 @@ export const ACTIONS = {
 };
 
 /** Builds the workflow. Settings stay in config.json, so user text never becomes part of a script. */
-export function workflowYaml(t: Template, target: Target, dir: string, secretKeys: string[]): string {
+export function workflowYaml(t: Template, target: Target, dir: string, secretKeys: string[], loginUrl = ""): string {
   const { meta } = t;
   const on = ["  workflow_dispatch:"];
   if (target.cron) on.push("  schedule:", `    - cron: ${q(target.cron)}`, `      timezone: ${q(target.timezone)}`);
   if (meta.triggers.event) on.push("  repository_dispatch:", `    types: [${q(meta.triggers.event)}]`);
   const env = secretKeys.map((k) => `          SECRET_${k.toUpperCase()}: \${{ secrets.${secretName(target.secretPrefix, k)} }}`);
+  if (loginUrl) env.push(`          LOGIN_URL: ${q(loginUrl)}`);
   const lines = [
     `# Created by ${brand.name}. Change it from your dashboard: a redeploy replaces this file.`,
     `name: ${q(target.name)}`, "on:", ...on,
     "permissions:", `  contents: ${meta.persist_state ? "write" : "read"}`,
+    // Lets the run prove to us which automation it is, so no password for the login is stored in the repository
+    ...(loginUrl ? ["  id-token: write"] : []),
     "concurrency:", `  group: ${target.slug}`, "  cancel-in-progress: false",
     "jobs:", "  run:", "    runs-on: ubuntu-24.04", "    timeout-minutes: 30",
     "    defaults:", "      run:", `        working-directory: ${dir}`,

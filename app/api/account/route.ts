@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { body, route } from "@/lib/api";
 import { AppError } from "@/lib/errors";
+import { revokeLogin } from "@/lib/connect/logins";
+import { listConnections } from "@/lib/integrations/store";
 import { revokeGitHub } from "@/lib/github/connection";
 import { adminClient, must, userClient } from "@/lib/supabase/server";
 
@@ -14,7 +16,7 @@ export const PATCH = route("user", [20, 300], async ({ req, user }) => {
 export const DELETE = route("user", [5, 600], async ({ req, user }) => {
   const { email } = await body(req, z.strictObject({ email: z.string() }));
   if (email.trim().toLowerCase() !== user.email.toLowerCase()) throw new AppError(400, "Type your email address to confirm.", "confirm");
-  await revokeGitHub(user.id);
+  await Promise.all([revokeGitHub(user.id), ...(await listConnections(user.id)).filter((c) => c.method === "login").map((c) => revokeLogin(user.id, c.integration_id, true))]);
   const { error } = await adminClient().auth.admin.deleteUser(user.id);
   if (error) throw new Error(error.message);
   await (await userClient()).auth.signOut({ scope: "local" }).catch(() => {});
