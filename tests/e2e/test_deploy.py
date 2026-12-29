@@ -301,3 +301,16 @@ def test_requests_are_limited(page, servers):
     codes = [page.request.post(f"{SITE}/api/auth", headers=FORM, data={"action": "login", "email": "limit@test.example", "password": "x"}).status for _ in range(10)]
     assert codes[0] == 401 and codes[-1] == 429
     servers("sql", sql="delete from rate_limits")
+
+
+def test_expiring_github_logins_are_renewed_once_and_shared(page, account, servers):
+    account("Tara")
+    servers("expires", seconds=60)  # so short that every request has to renew
+    connect(page)
+    servers("expires", seconds=60)
+    codes = page.evaluate("Promise.all(Array.from({length: 6}, () => fetch('/api/github/repos').then(r => r.status)))")
+    assert codes == [200] * 6, codes
+    servers("forget-renewals")  # really expired: ask to connect again
+    r = page.request.get(f"{SITE}/api/github/repos")
+    assert r.status == 409 and "Connect GitHub again" in r.json()["error"]
+    servers("expires", seconds=0)

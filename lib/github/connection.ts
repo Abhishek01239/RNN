@@ -4,7 +4,7 @@ import { AppError } from "../errors";
 import { loadCredential, saveConnection } from "../integrations/store";
 import { log } from "../log";
 import { adminClient, must } from "../supabase/server";
-import { GitHub, isStatus } from "./client";
+import { GitHub, isStatus, sleep } from "./client";
 
 /** `repo` covers private repositories, files, Actions and secrets. `workflow` allows workflow files. OAuth apps have nothing narrower. */
 export const SCOPES = ["repo", "workflow"];
@@ -24,7 +24,7 @@ export async function finishOAuth(userId: string, code: string, verifier: string
   const answer = await tokenCall({ code, code_verifier: verifier, redirect_uri: `${env.appUrl}/api/github/callback` });
   if (!answer.access_token) throw new AppError(400, "GitHub did not confirm the connection. Try connecting again.", "oauth_failed");
   const scopes = (answer.scope ?? "").split(/[\s,]+/).filter(Boolean);
-  const missing = answer.refresh_token ? [] : SCOPES.filter((s) => !scopes.includes(s)); // GitHub App tokens have permissions, not scopes
+  const missing = answer.refresh_token && !scopes.length ? [] : SCOPES.filter((s) => !scopes.includes(s)); // GitHub App tokens have permissions, not scopes
   if (missing.length) throw new AppError(400, `GitHub did not grant: ${missing.join(", ")}. Connect again and approve them.`, "oauth_scopes");
   const me = await new GitHub(answer.access_token).get<{ login: string }>("/user"); // a real call before we say "connected"
   await saveConnection(userId, "github", me.login, scopes, JSON.stringify(toToken(answer)));
@@ -38,7 +38,15 @@ export async function githubFor(userId: string): Promise<GitHub> {
   let token = JSON.parse(raw) as Token;
   if (token.expires_at && token.refresh_token && token.expires_at < Date.now() + 120_000) {
     const answer = await tokenCall({ grant_type: "refresh_token", refresh_token: token.refresh_token });
-    if (!answer.access_token) throw new AppError(409, "The GitHub connection expired. Connect GitHub again.", "github_auth");
+    if (!answer.access_token) {
+      // A renewal code works once. If another request used it a moment ago, take the token which that one saved.
+      for (let i = 0; i < 6; i++) {
+        await sleep(500);
+        const saved = await loadCredential(userId, "github");
+        if (saved && saved !== raw) return new GitHub((JSON.parse(saved) as Token).access_token);
+      }
+      throw new AppError(409, "The GitHub connection expired. Connect GitHub again.", "github_auth");
+    }
     token = toToken(answer);
     const row = must(await adminClient().from("user_integrations").select("account_label,scopes").eq("user_id", userId).eq("integration_id", "github").single()) as { account_label: string; scopes: string[] };
     await saveConnection(userId, "github", row.account_label, row.scopes, JSON.stringify(token));

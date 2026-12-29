@@ -16,6 +16,8 @@ http.createServer(async (req, res) => {
     if (req.url === "/push") gh.push(data.repo, data.file, data.text);
     if (req.url === "/add-repo") gh.addRepo(data.repo, data.extra);
     if (req.url === "/deny") gh.deny = data.deny;
+    if (req.url === "/expires") gh.expires = data.seconds;
+    if (req.url === "/forget-renewals") gh.refresh.clear();
     if (req.url === "/github") out = { tokens: [...gh.tokens.keys()], revoked: gh.revoked, repos: [...gh.repos.keys()] };
     if (req.url === "/sql") out = (await db.pool.query(data.sql, data.args)).rows;
   } catch (e) { res.writeHead(500); return res.end(String(e.stack)); }

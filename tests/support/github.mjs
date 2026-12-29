@@ -15,7 +15,7 @@ const sha = (s) => createHash("sha1").update(s).digest("hex");
 
 export async function startGitHub({ port = 0, env = {} } = {}) {
   await sodium.ready;
-  const gh = { repos: new Map(), tokens: new Map(), codes: new Map(), calls: [], fail: new Map(), revoked: [], user: "octo-user", scopes: "repo,workflow" };
+  const gh = { repos: new Map(), tokens: new Map(), codes: new Map(), refresh: new Set(), expires: 0, calls: [], fail: new Map(), revoked: [], user: "octo-user", scopes: "repo,workflow" };
   const blobs = new Map(), trees = new Map(), commits = new Map();
   let ids = 100;
   const putTree = (files) => { const id = sha(JSON.stringify(Object.entries(files).sort())); trees.set(id, files); return id; };
@@ -133,10 +133,13 @@ export async function startGitHub({ port = 0, env = {} } = {}) {
     let out;
     if (url.pathname === "/login/oauth/access_token") {
       const c = gh.codes.get(data.code); gh.codes.delete(data.code);
-      const ok = c && data.client_secret === "test-client-secret" && createHash("sha256").update(data.code_verifier ?? "").digest("base64url") === c.challenge;
+      const renew = data.grant_type === "refresh_token" && data.client_secret === "test-client-secret" && gh.refresh.delete(data.refresh_token); // works once
+      const ok = renew || c && data.client_secret === "test-client-secret" && createHash("sha256").update(data.code_verifier ?? "").digest("base64url") === c.challenge;
       const token = `gho_${randomBytes(18).toString("hex")}`;
       if (ok) gh.tokens.set(token, true);
-      out = [200, ok ? { access_token: token, scope: gh.scopes, token_type: "bearer" } : { error: "bad_verification_code" }];
+      const next = gh.expires ? { refresh_token: `ghr_${randomBytes(18).toString("hex")}`, expires_in: gh.expires } : {};
+      if (ok && next.refresh_token) gh.refresh.add(next.refresh_token);
+      out = [200, ok ? { access_token: token, scope: gh.scopes, token_type: "bearer", ...next } : { error: "bad_verification_code" }];
     } else {
       const rule = [...gh.fail].find(([k]) => `${req.method} ${url.pathname}`.includes(k));
       if (rule) { if (--rule[1].times <= 0) gh.fail.delete(rule[0]); out = rule[1].answer; } else out = api(req, url.pathname, q, data);
