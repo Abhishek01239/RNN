@@ -124,6 +124,15 @@ describe("safety helpers", () => {
     expect(() => decrypt(text.slice(0, -2) + "AA", "a:github")).toThrow();
     expect(encrypt("secret", "a")).not.toBe(encrypt("secret", "a"));
   });
+  it("derives a stable key from the service key when none is set", () => {
+    process.env.ENCRYPTION_KEY = ""; process.env.SUPABASE_SERVICE_ROLE_KEY = "service-a";
+    const text = encrypt("secret", "a");
+    expect(decrypt(text, "a")).toBe("secret");
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-b";
+    expect(() => decrypt(text, "a")).toThrow();
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    expect(() => encrypt("secret", "a")).toThrow(/ENCRYPTION_KEY/);
+  });
   it("stays on this site after login", () => {
     expect(safeNext("/deploy/x?a=1")).toBe("/deploy/x?a=1");
     for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:x", "/a\nb", null]) expect(safeNext(bad)).toBe("/dashboard");

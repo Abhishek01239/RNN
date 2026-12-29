@@ -1,4 +1,5 @@
 import "server-only";
+import { hkdfSync } from "node:crypto";
 
 const read = (name: string) => process.env[name]?.trim() || "";
 
@@ -13,7 +14,11 @@ export const env = {
   get supabaseServiceKey() { return read("SUPABASE_SERVICE_ROLE_KEY"); },
   get githubClientId() { return read("GITHUB_CLIENT_ID"); },
   get githubClientSecret() { return read("GITHUB_CLIENT_SECRET"); },
-  get encryptionKey() { return read("ENCRYPTION_KEY"); },
+  /** Without ENCRYPTION_KEY, one is derived from the server-only Supabase key, so there is one secret less to manage. */
+  get encryptionKey() {
+    const service = read("SUPABASE_SERVICE_ROLE_KEY");
+    return read("ENCRYPTION_KEY") || (service ? Buffer.from(hkdfSync("sha256", service, "", "credential-encryption-v1", 32)).toString("base64") : "");
+  },
   /** Overridden only by the tests, which run a stand-in for GitHub. */
   get githubApi() { return read("GITHUB_API_URL") || "https://api.github.com"; },
   get githubWeb() { return read("GITHUB_WEB_URL") || "https://github.com"; },

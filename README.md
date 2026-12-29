@@ -38,7 +38,9 @@ Copy the settings file first: `cp .env.example .env`
 
 Use a separate OAuth app for local work and for the live site, because each has one callback address.
 
-### 3. Encryption key
+### 3. Encryption key (optional)
+
+Without this, a key is derived from the Supabase service key. Set your own to be able to replace the service key later without reconnecting accounts.
 
 ```sh
 openssl rand -base64 32

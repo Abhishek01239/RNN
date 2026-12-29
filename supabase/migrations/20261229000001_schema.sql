@@ -257,3 +257,10 @@ insert into public.automation_categories (id, name, icon, position, description)
   ('customer-support','Customer Support','message',18,'Answer faster and miss nothing.'),
   ('research','Research Automation','search',19,'Follow a topic and its sources.'),
   ('personal','Personal Automation','user',20,'Reminders and routines for you.');
+
+-- Closed until the next migration opens exactly what is needed
+do $$ declare t record; begin
+  for t in select tablename from pg_tables where schemaname = 'public' loop
+    execute format('alter table public.%I enable row level security', t.tablename);
+  end loop;
+end $$;
