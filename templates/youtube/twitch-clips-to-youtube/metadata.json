@@ -2,7 +2,7 @@
   "id": "twitch-clips-to-youtube",
   "name": "Twitch Clips to YouTube Shorts",
   "summary": "Turn the best Twitch clips into Shorts and upload them every day.",
-  "description": "Finds the most watched new clips of the channels and games you choose, makes vertical Shorts or one longer video from them, credits the streamer and uploads to your YouTube channel.",
+  "description": "Picks the best new clips of the channels and games you choose, finds the best moment, edits it with facecam, captions, zooms and a headline, uploads it to your YouTube channel, and learns from how your Shorts perform.",
   "category": "youtube",
   "tags": [
     "twitch",
@@ -11,7 +11,7 @@
     "clips",
     "gaming"
   ],
-  "version": "1.0.0",
+  "version": "2.0.0",
   "updated": "2026-12-31",
   "difficulty": "beginner",
   "license": "MIT",
@@ -31,19 +31,21 @@
     }
   ],
   "what_it_does": [
-    "Picks the most watched new clips by channel and game",
-    "Keeps the loudest part of a long clip",
-    "Makes a 1080 x 1920 Short with a title and the streamer's name",
-    "Can join several clips into one longer video",
-    "Uploads the number you choose per day, with hours between them",
-    "Never uploads a clip twice"
+    "Finds the best 15 to 45 seconds from sound, movement and speech",
+    "Puts the facecam on top of the gameplay",
+    "Adds coloured captions, a headline and the streamer's name",
+    "Zooms in on loud moments and plays at 1.2x speed",
+    "Joins clips into long videos of 20 to 40 minutes, or shorter if you want",
+    "Learns from YouTube Analytics which editing keeps people watching",
+    "Uploads the number you choose per day, and never the same clip twice"
   ],
   "how_it_works": [
-    "Twitch lists the clips of each channel from the last days.",
-    "Clips are filtered by game and views, and sorted by views.",
+    "Twitch lists the clips of each channel. The most watched new ones come first.",
     "Twitch's official download gives the video, if you own the channel or are its Editor.",
-    "ffmpeg cuts, reframes and evens out the sound.",
-    "The result goes to YouTube with a link to the clip and the streamer."
+    "Speech is turned into text, and AI can score the clip if you turn that on.",
+    "ffmpeg makes a 1080 x 1920 Short with even sound at -14 LUFS.",
+    "YouTube publishes the videos with hours between them.",
+    "After three days, views, share watched and new subscribers become a score for the editing that was used."
   ],
   "prerequisites": [
     "A Twitch account that owns the channel, or that the streamer added as an Editor.",
@@ -61,7 +63,7 @@
   },
   "permissions": [
     "Twitch: manage clips on your channel and on channels where you are an Editor. It only lists and downloads.",
-    "YouTube: upload videos (youtube.upload)"
+    "YouTube: upload videos (youtube.upload) and read your channel's analytics (yt-analytics.readonly)"
   ],
   "triggers": {
     "schedule": true,
@@ -72,13 +74,15 @@
   "runtime": {
     "language": "python",
     "version": "3.13",
-    "estimated_minutes": 12,
-    "memory_mb": 3000
+    "estimated_minutes": 15,
+    "memory_mb": 4000
   },
   "shared": [
     "runtime",
     "twitch",
     "video",
+    "moments",
+    "learning",
     "youtube",
     "llm"
   ],
@@ -89,9 +93,9 @@
     "docker",
     "local"
   ],
-  "cost_notes": "Editing takes about 2 minutes of GitHub time per Short. Three Shorts a day fit in the free minutes of a private repository. AI titles and captions use your own AI key.",
+  "cost_notes": "Plan about 5 minutes of GitHub time per Short, and 20 or more for a long video. Three Shorts a day use about 450 of the 2,000 free minutes of a private repository.",
   "security_notes": [
-    "If you turn on AI, the clip's title and, for captions, its sound are sent to your AI provider.",
+    "If you turn on AI, the clip's title and speech are sent to your AI provider as text.",
     "Clips can contain music that YouTube blocks or claims."
   ],
   "troubleshooting": [
@@ -108,6 +112,14 @@
       "fix": "Use more days, fewer views or more games. Someone also has to make clips on the channel."
     },
     {
+      "problem": "Learning is waiting",
+      "fix": "Shorts must be public for three days first. If analytics is not allowed, log in to YouTube again on Integrations and tick every box."
+    },
+    {
+      "problem": "No long video today",
+      "fix": "There were not enough new clips. Use more days, more channels or a shorter length."
+    },
+    {
       "problem": "The login has ended",
       "fix": "Open Integrations on the site and log in to the account again. You do not have to redeploy."
     },
@@ -118,9 +130,17 @@
   ],
   "changelog": [
     {
+      "version": "2.0.0",
+      "date": "2026-12-31",
+      "notes": "Facecam layout, best-moment finder, captions without a key, zooms, long videos of 20 to 40 minutes, and learning from YouTube Analytics."
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-31",
       "notes": "First release."
     }
+  ],
+  "assets": [
+    "shorts"
   ]
 }

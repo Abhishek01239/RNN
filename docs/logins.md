@@ -8,7 +8,7 @@ After adding keys to the hosting settings, redeploy. `/admin` shows which logins
 
 | Service | Where to register | Keys | Permissions to add |
 | --- | --- | --- | --- |
-| Google Sheets, YouTube | console.cloud.google.com | `GOOGLE_*` | `spreadsheets`, `youtube.upload`, `openid`, `email`. Enable the Google Sheets API and the YouTube Data API v3. |
+| Google Sheets, YouTube | console.cloud.google.com | `GOOGLE_*` | `spreadsheets`, `youtube.upload`, `yt-analytics.readonly`, `openid`, `email`. Enable the Google Sheets API, the YouTube Data API v3 and the YouTube Analytics API. |
 | Twitch | dev.twitch.tv/console | `TWITCH_*` | None in advance. Client type Confidential. |
 | Slack | api.slack.com/apps | `SLACK_*` | `incoming-webhook`. Turn on Incoming Webhooks and public distribution. |
 | Discord | discord.com/developers | `DISCORD_*` | None in advance |

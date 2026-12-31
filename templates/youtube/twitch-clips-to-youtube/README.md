@@ -1,23 +1,25 @@
 # Twitch Clips to YouTube Shorts
 
-Finds the most watched new clips of the channels and games you choose, makes vertical Shorts or one longer video from them, credits the streamer and uploads to your YouTube channel.
+Picks the best new clips of the channels and games you choose, finds the best moment, edits it with facecam, captions, zooms and a headline, uploads it to your YouTube channel, and learns from how your Shorts perform.
 
 ## What it does
 
-- Picks the most watched new clips by channel and game
-- Keeps the loudest part of a long clip
-- Makes a 1080 x 1920 Short with a title and the streamer's name
-- Can join several clips into one longer video
-- Uploads the number you choose per day, with hours between them
-- Never uploads a clip twice
+- Finds the best 15 to 45 seconds from sound, movement and speech
+- Puts the facecam on top of the gameplay
+- Adds coloured captions, a headline and the streamer's name
+- Zooms in on loud moments and plays at 1.2x speed
+- Joins clips into long videos of 20 to 40 minutes, or shorter if you want
+- Learns from YouTube Analytics which editing keeps people watching
+- Uploads the number you choose per day, and never the same clip twice
 
 ## How it works
 
-1. Twitch lists the clips of each channel from the last days.
-2. Clips are filtered by game and views, and sorted by views.
-3. Twitch's official download gives the video, if you own the channel or are its Editor.
-4. ffmpeg cuts, reframes and evens out the sound.
-5. The result goes to YouTube with a link to the clip and the streamer.
+1. Twitch lists the clips of each channel. The most watched new ones come first.
+2. Twitch's official download gives the video, if you own the channel or are its Editor.
+3. Speech is turned into text, and AI can score the clip if you turn that on.
+4. ffmpeg makes a 1080 x 1920 Short with even sound at -14 LUFS.
+5. YouTube publishes the videos with hours between them.
+6. After three days, views, share watched and new subscribers become a score for the editing that was used.
 
 ## Before you start
 
@@ -41,18 +43,20 @@ Finds the most watched new clips of the channels and games you choose, makes ver
 | `games` | Games | textarea | No |
 | `shorts_per_day` | Shorts per day | number | Yes |
 | `videos_per_day` | Longer videos per day | number | Yes |
-| `clips_per_video` | Clips in each longer video | number | No |
-| `short_seconds` | Longest Short, in seconds | number | No |
-| `layout` | Vertical layout | select | No |
-| `show_title` | Write the title on the Short | checkbox | No |
+| `long_minutes` | Shortest length of a longer video, in minutes | number | No |
+| `captions` | Add captions | checkbox | No |
+| `show_title` | Write the headline on the Short | checkbox | No |
+| `learn` | Learn from my YouTube results | checkbox | No |
+| `layout` | Layout when there is no facecam | select | No |
+| `punch_ins` | Zoom in on loud moments | checkbox | No |
+| `headline_font` | Headline font | select | No |
+| `caption_font` | Caption font | select | No |
 | `days_back` | Use clips from the last days | number | No |
 | `min_views` | Fewest views a clip needs | number | No |
-| `use_ai` | Write better titles with AI | checkbox | No |
+| `use_ai` | Use AI to pick clips and write titles | checkbox | No |
 | `ai_base_url` | AI provider address | text | Yes, if shown |
 | `ai_model` | AI model | text | Yes, if shown |
 | `ai_api_key` | AI API key | secret | Yes, if shown |
-| `captions` | Add captions of what is said | checkbox | No |
-| `speech_model` | Speech model | text | Yes, if shown |
 | `visibility` | Visibility | select | No |
 | `hours_between` | Hours between videos | number | No |
 | `made_for_kids` | These videos are made for kids | checkbox | No |
@@ -72,16 +76,16 @@ Fill in `config.json` first and set the environment variables above.
 ## Permissions
 
 - Twitch: manage clips on your channel and on channels where you are an Editor. It only lists and downloads.
-- YouTube: upload videos (youtube.upload)
+- YouTube: upload videos (youtube.upload) and read your channel's analytics (yt-analytics.readonly)
 
 ## Security
 
-- If you turn on AI, the clip's title and, for captions, its sound are sent to your AI provider.
+- If you turn on AI, the clip's title and speech are sent to your AI provider as text.
 - Clips can contain music that YouTube blocks or claims.
 
 ## Costs
 
-Editing takes about 2 minutes of GitHub time per Short. Three Shorts a day fit in the free minutes of a private repository. AI titles and captions use your own AI key.
+Plan about 5 minutes of GitHub time per Short, and 20 or more for a long video. Three Shorts a day use about 450 of the 2,000 free minutes of a private repository.
 
 ## Troubleshooting
 
@@ -97,6 +101,14 @@ Open the game's page on Twitch and copy its name exactly, for example Grand Thef
 
 Use more days, fewer views or more games. Someone also has to make clips on the channel.
 
+**Learning is waiting**
+
+Shorts must be public for three days first. If analytics is not allowed, log in to YouTube again on Integrations and tick every box.
+
+**No long video today**
+
+There were not enough new clips. Use more days, more channels or a shorter length.
+
 **The login has ended**
 
 Open Integrations on the site and log in to the account again. You do not have to redeploy.
@@ -107,6 +119,7 @@ YouTube locks uploads from unverified API projects as private. Request an API au
 
 ## Versions
 
+- 2.0.0 (2026-12-31): Facecam layout, best-moment finder, captions without a key, zooms, long videos of 20 to 40 minutes, and learning from YouTube Analytics.
 - 1.0.0 (2026-12-31): First release.
 
 License: MIT

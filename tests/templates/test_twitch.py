@@ -2,14 +2,16 @@
 import json
 import re
 import subprocess
-from email.parser import BytesParser
+import sys
+import types
+from datetime import datetime, timedelta, timezone
 
 import imageio_ffmpeg
 import pytest
 
 SECRETS = {"twitch_client_id": "tw-client", "twitch_client_secret": "tw-secret", "twitch_refresh_token": "tw-refresh",
            "youtube_client_id": "yt-client", "youtube_client_secret": "yt-secret", "youtube_refresh_token": "yt-refresh"}
-BASE = {"have_permission": True, "shorts_per_day": 1, "videos_per_day": 0, "short_seconds": 10, "visibility": "private", "show_title": True}
+BASE = {"have_permission": True, "shorts_per_day": 1, "videos_per_day": 0, "visibility": "private", "show_title": True, "captions": True, "learn": False, "layout": "auto", "punch_ins": True, "headline_font": "luckiest", "caption_font": "luckiest"}
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -19,6 +21,22 @@ def bundled():
         m.delenv("IMAGEIO_FFMPEG_EXE", raising=False)
         imageio_ffmpeg._utils.get_ffmpeg_exe.cache_clear() if hasattr(imageio_ffmpeg._utils.get_ffmpeg_exe, "cache_clear") else None
         yield imageio_ffmpeg.get_ffmpeg_exe()
+
+
+@pytest.fixture(autouse=True)
+def speech(monkeypatch):
+    """The speech model is a large download, so a stand-in says these words."""
+    words = [(12.2, 12.5, "no"), (12.5, 12.9, "way"), (13.0, 13.3, "he"), (13.3, 13.7, "did"), (13.7, 14.0, "{that}"), (16.0, 16.4, "lets"), (16.4, 16.8, "go!")]
+
+    class Model:
+        def __init__(self, name, **kw):
+            assert name == "small" and kw["download_root"]
+
+        def transcribe(self, path, **_):
+            return [types.SimpleNamespace(words=[types.SimpleNamespace(start=a, end=b, word=" " + w) for a, b, w in words])], None
+    module = types.ModuleType("faster_whisper")
+    module.WhisperModel = Model
+    monkeypatch.setitem(sys.modules, "faster_whisper", module)
 
 
 @pytest.fixture(scope="session")
@@ -98,10 +116,12 @@ def test_short_from_the_best_clip(deploy, twitch, bundled, tmp_path):
     assert not any(s in out for s in ("tw-access", "tw-refresh", "yt-access"))
     (up,) = twitch.uploads
     snippet, status = up["meta"]["snippet"], up["meta"]["status"]
-    assert snippet["title"] == "Insane clutch 🔥 | Asha" and status["privacyStatus"] == "private" and "publishAt" not in status
-    assert "https://clips.twitch.tv/top" in snippet["description"] and "https://www.twitch.tv/asha" in snippet["description"] and "#Shorts #Twitch #Minecraft" in snippet["description"]
-    size, seconds, colour, sound = look(bundled, up["file"], tmp_path, 5)
-    assert size == (1080, 1920) and 9.5 < seconds < 10.5 and colour == "red" and sound  # the loud part was chosen
+    assert snippet["title"] == "Insane clutch 🔥 | Asha #shorts" and snippet["categoryId"] == "20" and status["privacyStatus"] == "private" and "publishAt" not in status
+    assert "https://clips.twitch.tv/top" in snippet["description"] and "https://www.twitch.tv/asha" in snippet["description"] and "#shorts #Minecraft" in snippet["description"]
+    size, seconds, _, sound = look(bundled, up["file"], tmp_path, 5)
+    assert size == (1080, 1920) and 12.3 < seconds < 20.2 and sound and "blur layout" in out and "7 words" in out
+    level = subprocess.run([bundled, "-hide_banner", "-i", str(tmp_path / "result.mp4"), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    assert -16 < float(re.findall(r"I:\s+(-[\d.]+) LUFS", level)[-1]) < -12
     assert not list(run.folder.glob("tmp*"))
     code, out = run()  # the daily number is reached
     assert "already uploaded" in out and len(twitch.uploads) == 1
@@ -116,13 +136,53 @@ def test_short_from_the_best_clip(deploy, twitch, bundled, tmp_path):
     assert code == 0 and "No new clips match" in out
 
 
+def test_facecam_goes_on_top(deploy, twitch, server, bundled, tmp_path):
+    """A real face (NASA portrait, public domain) in the corner of the clip is found by the real model."""
+    data = pytest.importorskip("skimage.data")
+    from PIL import Image
+    Image.fromarray(data.astronaut()).crop((100, 0, 400, 200)).save(tmp_path / "face.png")
+    subprocess.run([bundled, "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=60:d=20", "-loop", "1", "-t", "20", "-i", str(tmp_path / "face.png"), "-f", "lavfi", "-i", "sine=f=200:d=20",
+                    "-filter_complex", "[0:v][1:v]overlay=20:500[v];[2:a]volume='if(between(t,12,12.6),1,0.02)':eval=frame[a]", "-map", "[v]", "-map", "[a]", "-t", "20", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(tmp_path / "cam.mp4")], check=True)
+    server.routes["GET /file.mp4"] = (tmp_path / "cam.mp4").read_bytes()
+    twitch.add("cam", title="He really did it this time and nobody could believe it")
+    code, out = deploy("twitch-clips-to-youtube", {**BASE, "streamers": "asha"}, SECRETS)()
+    assert code == 0 and "split layout" in out, out
+    (tmp_path / "cam-short.mp4").write_bytes(twitch.uploads[0]["file"])
+    text = subprocess.run([bundled, "-i", str(tmp_path / "cam-short.mp4")], capture_output=True, text=True).stderr
+    assert "60 fps" in text and "1080x1920" in text
+    subprocess.run([bundled, "-v", "error", "-y", "-ss", "10.6", "-i", str(tmp_path / "cam-short.mp4"), "-frames:v", "1", "/tmp/split.png"], check=True)
+
+
 def test_several_shorts_are_spread_over_the_day(deploy, twitch):
     twitch.add("a", owner="77", views=3)
     twitch.add("b", owner="77", views=2)
-    run = deploy("twitch-clips-to-youtube", {**BASE, "shorts_per_day": 2, "visibility": "public", "hours_between": 3, "layout": "crop"}, SECRETS)
+    run = deploy("twitch-clips-to-youtube", {**BASE, "shorts_per_day": 2, "visibility": "public", "hours_between": 3, "layout": "crop", "learn": True}, SECRETS)
     code, out = run()
     first, second = (u["meta"]["status"] for u in twitch.uploads)
     assert code == 0 and first["privacyStatus"] == "public" and second["privacyStatus"] == "private" and second["publishAt"].endswith("Z"), out
+    waiting = json.loads((run.folder / "state.json").read_text())["learning"]["waiting"]
+    assert [w["video"] for w in waiting] == ["vid1", "vid2"] and set(waiting[0]["choices"]) == {"layout", "punch_ins", "headline_font", "caption_font", "clip_length", "moment_style"}
+
+
+def test_learns_from_analytics(deploy, twitch, server):
+    choices = lambda font: {"layout": "blur", "punch_ins": "on", "headline_font": font, "caption_font": "anton", "clip_length": "short", "moment_style": "audio"}
+    at = lambda **k: (datetime.now(timezone.utc) - timedelta(**k)).isoformat()
+    run = deploy("twitch-clips-to-youtube", {**BASE, "streamers": "asha", "learn": True}, SECRETS)
+    state = {"learning": {"arms": {}, "views": [], "scored": 0, "waiting": [{"video": "good", "at": at(days=5), "choices": choices("bangers")}, {"video": "bad", "at": at(days=4), "choices": choices("bebas")},
+                                                                         {"video": "fresh", "at": at(hours=10), "choices": choices("anton")}, {"video": "silent", "at": at(days=6), "choices": choices("anton")}, {"video": "old", "at": at(days=40), "choices": choices("anton")}]}}
+    (run.folder / "state.json").write_text(json.dumps(state))
+    server.routes["GET /v2/reports"] = (403, {"error": "API not enabled"})
+    code, out = run()
+    assert code == 0 and "Learning is waiting" in out  # never stops the uploads
+    names = ["video", "views", "engagedViews", "averageViewPercentage", "averageViewDuration", "subscribersGained", "likes"]
+    server.routes["GET /v2/reports"] = {"columnHeaders": [{"name": n} for n in names], "rows": [["good", 5000, 4000, 95.0, 30, 20, 300], ["bad", 100, 50, 30.0, 8, 0, 1]]}
+    code, out = run()
+    mind = json.loads((run.folder / "state.json").read_text())["learning"]
+    arms = mind["arms"]["headline_font"]
+    assert "Learned from good" in out and mind["scored"] == 2 and [w["video"] for w in mind["waiting"]] == ["fresh", "silent"]
+    assert arms["bangers"][0] / sum(arms["bangers"][:2]) > 0.55 > 0.45 > arms["bebas"][0] / sum(arms["bebas"][:2]) and arms["anton"][2] == 0
+    call = [c for c in server.calls if c["path"] == "/v2/reports"][-1]
+    assert "ids=channel%3D%3DMINE" in call["query"] and "fresh" not in call["query"] and call["headers"]["Authorization"] == "Bearer yt-access"
 
 
 def test_only_with_the_streamers_permission(deploy, twitch):
@@ -141,35 +201,40 @@ def test_only_with_the_streamers_permission(deploy, twitch):
     assert "Twitch has no game with this name: minecarft" in run()[1]
 
 
-def test_longer_video(deploy, twitch, bundled, tmp_path):
+def test_long_video(deploy, twitch, bundled, tmp_path):
     for i in range(3):
         twitch.add(f"c{i}", views=i)
-    run = deploy("twitch-clips-to-youtube", {**BASE, "streamers": "asha", "shorts_per_day": 0, "videos_per_day": 1, "clips_per_video": 3}, SECRETS)
+    cfg = {**BASE, "streamers": "asha", "shorts_per_day": 0, "videos_per_day": 1, "long_minutes": 2}
+    run = deploy("twitch-clips-to-youtube", cfg, SECRETS)
+    code, out = run()
+    assert code == 0 and "No long video today: 1 of 2 minutes" in out and not twitch.uploads  # not enough clips, and none is used up
+    run.config({**cfg, "long_minutes": 1})
     code, out = run()
     assert code == 0, out
     size, seconds, _, sound = look(bundled, twitch.uploads[0]["file"], tmp_path)
-    text = twitch.uploads[0]["meta"]["snippet"]["description"]
-    assert size == (1920, 1080) and 71 < seconds < 73 and sound and "#Shorts" not in text and text.count("clips.twitch.tv/") == 3
+    snippet = twitch.uploads[0]["meta"]["snippet"]
+    assert size == (1920, 1080) and 70 < seconds < 73.5 and sound and "shorts" not in snippet["title"].lower() + snippet["description"].lower()
+    assert "0:00 Insane clutch (twitch.tv/asha)" in snippet["description"] and "0:48 " in snippet["description"]
 
 
-def test_ai_title_and_captions(deploy, twitch, server, bundled, tmp_path):
-    twitch.add("a")
+def test_ai_picks_and_titles(deploy, twitch, server):
+    twitch.add("ad", views=50, title="Use my code")
+    twitch.add("a", views=10)
     asked = []
 
-    def speech(call):
-        asked.append(call)
-        return {"words": [{"word": w, "start": i * 0.8, "end": i * 0.8 + 0.6} for i, w in enumerate("no way he did {that} again".split())]}
-    server.routes |= {"POST /v1/audio/transcriptions": speech, "POST /v1/chat/completions": {"choices": [{"message": {"content": '{"title": "He did it again"}'}}]}}
-    cfg = {**BASE, "streamers": "asha", "use_ai": True, "captions": True, "ai_base_url": server.url + "/v1", "ai_model": "m", "speech_model": "w"}
+    def answer(call):
+        asked.append(json.loads(call["body"])["messages"][1]["content"])
+        good = "Use my code" not in asked[-1]
+        return {"choices": [{"message": {"content": json.dumps({"score": 8 if good else 1, "start": 5, "end": 22, "moment_type": "clutch", "peak": 14, "title": "He did it AGAIN 😱", "description": "Watch the end", "hashtags": ["clutch"], "tags": ["win"]})}}]}
+    server.routes["POST /v1/chat/completions"] = answer
+    cfg = {**BASE, "streamers": "asha", "use_ai": True, "ai_base_url": server.url + "/v1", "ai_model": "m"}
     run = deploy("twitch-clips-to-youtube", cfg, {**SECRETS, "ai_api_key": "ai-key-123"})
     code, out = run()
-    assert code == 0 and twitch.uploads[0]["meta"]["snippet"]["title"] == "He did it again", out
-    form = BytesParser().parsebytes(b"Content-Type: " + asked[0]["headers"]["Content-Type"].encode() + b"\r\n\r\n" + asked[0]["body"])
-    assert {p.get_param("name", header="content-disposition") for p in form.get_payload()} == {"file", "model", "response_format", "timestamp_granularities[]"}
-    (tmp_path / "short.mp4").write_bytes(twitch.uploads[0]["file"])
-    subprocess.run([bundled, "-v", "error", "-y", "-ss", "1", "-i", str(tmp_path / "short.mp4"), "-frames:v", "1", "/tmp/short.png"], check=True)
+    snippet = twitch.uploads[0]["meta"]["snippet"]
+    assert code == 0 and snippet["title"] == "He did it AGAIN 😱 #shorts" and "Watch the end" in snippet["description"] and "#clutch" in snippet["description"], out
+    assert "AI skipped 'Use my code': 1 of 10" in out and "clutch, blur layout" in out and "no way he did" in asked[0]
     twitch.add("b", views=1)  # a broken AI provider must not stop the upload
-    server.routes["POST /v1/chat/completions"] = server.routes["POST /v1/audio/transcriptions"] = (500, "down")
+    server.routes["POST /v1/chat/completions"] = (500, "down")
     run.config({**cfg, "shorts_per_day": 2})
     code, out = run()
-    assert code == 0 and twitch.uploads[1]["meta"]["snippet"]["title"] == "Insane clutch | Asha" and "No captions for this clip" in out
+    assert code == 0 and twitch.uploads[1]["meta"]["snippet"]["title"] == "Insane clutch | Asha #shorts" and "Continued without AI" in out

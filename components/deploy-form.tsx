@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { messageOf, RequestError, saveBlob, send } from "@/lib/client";
 import { currentZone, describeCron, minutesPerMonth, scheduleProblem, SCHEDULE_LABELS, toCron, WEEKDAYS, type Schedule, type ScheduleName } from "@/lib/schedule";
 import { defaults, isVisible, validateConfig, type SecretInput } from "@/lib/templates/config";
@@ -33,6 +33,7 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
   const [name, setName] = useState(existing?.name ?? t.name), [where, setWhere] = useState<Where>("github");
   const [schedule, setSchedule] = useState<Omit<Schedule, "timezone"> & { timezone?: string }>(existing ? (existing.cron ? { every: "custom", cron: existing.cron, timezone: existing.timezone } : { every: "manual", timezone: existing.timezone }) : { every: t.schedule ? t.defaultSchedule : "manual", time: "09:00", weekday: 1 });
   const [repos, setRepos] = useState<{ name: string; private: boolean }[] | null>(null), [repoError, setRepoError] = useState("");
+  const chosen = useRef(false); // the list may load after the user has already picked
   const [mode, setMode] = useState<"create" | "existing">("create"), [repo, setRepo] = useState(""), [newRepo, setNewRepo] = useState("my-automations"), [isPrivate, setPrivate] = useState(true);
   const [runNow, setRunNow] = useState(!existing), [errors, setErrors] = useState<Record<string, string>>({}), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false);
   // Without the GitHub keys we cannot deploy, but people can still add the files to their repository themselves.
@@ -57,7 +58,7 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
     send<{ repos: { name: string; private: boolean }[] }>("GET", "/api/github/repos").then((r) => {
       setRepos(r.repos);
       const mine = r.repos.find((x) => x.name === `${github}/my-automations`);
-      if (mine) { setMode("existing"); setRepo(mine.name); }
+      if (mine) { if (!chosen.current) setMode("existing"); setRepo((r) => r || mine.name); }
     }, (e) => setRepoError(messageOf(e)));
   }, [github, existing]);
 
@@ -145,7 +146,7 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
       {where === "github" && github && !existing && (
         <section className="space-y-5"><h2 className="text-xl">Repository</h2>
           <p className="text-soft">Connected as {github}. Files go into their own folder, so nothing else in the repository changes.</p>
-          <fieldset className="flex flex-wrap gap-x-6"><legend className="sr-only">Repository type</legend>{([["create", "Create a repository"], ["existing", "Use an existing one"]] as const).map(([v, l]) => <label key={v} className="flex min-h-11 items-center gap-2.5"><input type="radio" name="repo-mode" className="size-5 accent-blue" checked={mode === v} onChange={() => setMode(v)} />{l}</label>)}</fieldset>
+          <fieldset className="flex flex-wrap gap-x-6"><legend className="sr-only">Repository type</legend>{([["create", "Create a repository"], ["existing", "Use an existing one"]] as const).map(([v, l]) => <label key={v} className="flex min-h-11 items-center gap-2.5"><input type="radio" name="repo-mode" className="size-5 accent-blue" checked={mode === v} onChange={() => { chosen.current = true; setMode(v); }} onClick={() => { chosen.current = true; }} />{l}</label>)}</fieldset>
           {mode === "create" ? <>
             <Row id="f-repo" label="Repository name" error={errors.repo}>{(p) => <input {...p} className="input" value={newRepo} onChange={(e) => setNewRepo(e.target.value)} />}</Row>
             <label className="flex items-start gap-3"><input type="checkbox" className="mt-0.5 size-5 accent-blue" checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} /><span><span className="font-semibold">Private</span><span className="block text-sm text-soft">Your settings and saved files are visible to anyone if the repository is public.</span></span></label>

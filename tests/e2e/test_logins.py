@@ -138,11 +138,12 @@ def test_twitch_clips_reach_youtube_with_two_logins(page, account, servers):
     page.get_by_label("I own these clips").check()
     page.get_by_role("button", name="Deploy", exact=True).click()
     page.wait_for_url("**/dashboard/automations/*")
-    page.get_by_text("Successful").first.wait_for(timeout=90000)
+    page.get_by_text("Successful").first.wait_for(timeout=170000)
     (up,) = servers("logins")["uploads"]
-    assert up["snippet"]["title"] == "What a save | Asha" and up["bytes"] > 50_000
+    assert up["snippet"]["title"] == "What a save | Asha #shorts" and up["bytes"] > 50_000
     repo = servers("repo", repo="octo-user/my-clips")
-    assert repo["secrets"] == {}
+    assert repo["secrets"] == {} and sum("/assets/" in f for f in repo["files"]) == 8
+    assert any("timeout-minutes: 150" in v for f, v in repo["files"].items() if f.endswith(".yml"))
 
 
 def test_channel_logins_become_ordinary_secrets(page, account, servers):
@@ -179,3 +180,14 @@ def test_disconnect_withdraws_access(page, account, servers):
         assert len(servers("logins")["revoked"]) - before == revoked, name
         page.reload()
     assert servers("sql", sql="select count(*)::int n from integration_credentials c join user_integrations i on i.id = c.user_integration_id join auth.users u on u.id = i.user_id where u.email like 'pia-%'")[0]["n"] == 0
+
+
+def test_a_slow_repository_list_keeps_the_choice(page, account, servers):
+    account("Zara")
+    connect(page)
+    page.route("**/api/github/repos", lambda route: (page.wait_for_timeout(1500), route.fulfill(json={"repos": [{"name": "octo-user/my-automations", "private": True}]})))
+    page.goto(f"{SITE}/automations/uptime-monitor/deploy")
+    page.get_by_label("Create a repository").click()
+    page.get_by_label("Repository name").fill("fresh")
+    page.wait_for_timeout(2500)
+    assert page.get_by_label("Create a repository").is_checked() and page.get_by_label("Repository name").input_value() == "fresh"

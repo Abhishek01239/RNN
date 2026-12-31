@@ -3,7 +3,8 @@ import { z } from "zod";
 /** The contract for a template: metadata.json and schema.json are checked against this. */
 export const FIELD_TYPES = ["text", "textarea", "number", "email", "secret", "select", "multiselect", "checkbox", "radio",
   "date", "time", "file", "credentials", "oauth"] as const;
-export const SHARED_MODULES = ["runtime", "notify", "llm", "sheets", "mailbox_tools", "youtube", "feeds", "twitch", "video"] as const;
+export const SHARED_MODULES = ["runtime", "notify", "llm", "sheets", "mailbox_tools", "youtube", "feeds", "twitch", "video", "moments", "learning"] as const;
+export const ASSET_FOLDERS = ["shorts"] as const;
 export const SCHEDULES = ["manual", "15_minutes", "30_minutes", "hourly", "6_hours", "daily", "weekly", "custom"] as const;
 
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase letters, numbers and hyphens").max(60);
@@ -68,6 +69,8 @@ export const metadataSchema = z.strictObject({
   runtime: z.strictObject({ language: z.literal("python"), version: z.enum(["3.12", "3.13"]),
     estimated_minutes: z.number().min(1).max(30), memory_mb: z.number().min(64).max(7000) }),
   shared: z.array(z.enum(SHARED_MODULES)),
+  /** Folders of fonts and models in templates/_assets, deployed as assets/ */
+  assets: z.array(z.enum(ASSET_FOLDERS)).optional(),
   persist_state: z.boolean(),
   outputs: z.enum(["none", "artifact"]),
   targets: z.array(z.enum(["github-actions", "docker", "local"])).min(1),

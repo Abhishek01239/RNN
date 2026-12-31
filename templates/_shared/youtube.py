@@ -32,15 +32,15 @@ def upload(token: str, video_url: str, *, title: str, description: str = "", tag
         return _send(token, handle, title, description, tags, privacy, publish_at, made_for_kids)
 
 
-def upload_file(token: str, path: Path, *, title: str, description: str = "", tags: list[str] | None = None,
+def upload_file(token: str, path: Path, *, title: str, description: str = "", tags: list[str] | None = None, category: str = "",
                 privacy: str = "private", publish_at: str = "", made_for_kids: bool = False) -> str:
     """Upload a video file. Returns the video id."""
     with path.open("rb") as handle:
         handle.seek(0, os.SEEK_END)
-        return _send(token, handle, title, description, tags, privacy, publish_at, made_for_kids)
+        return _send(token, handle, title, description, tags, privacy, publish_at, made_for_kids, category)
 
 
-def _send(token: str, handle: IO[bytes], title: str, description: str, tags: list[str] | None, privacy: str, publish_at: str, made_for_kids: bool) -> str:
+def _send(token: str, handle: IO[bytes], title: str, description: str, tags: list[str] | None, privacy: str, publish_at: str, made_for_kids: bool, category: str = "") -> str:
     if not title or len(title) > 100 or "<" in title or ">" in title:
         raise AutomationError("A YouTube title needs 1 to 100 characters and cannot contain < or >")
     status: dict[str, Any] = {"privacyStatus": privacy, "selfDeclaredMadeForKids": made_for_kids}
@@ -55,7 +55,7 @@ def _send(token: str, handle: IO[bytes], title: str, description: str, tags: lis
                     params={"uploadType": "resumable", "part": "snippet,status"},
                     headers={"Authorization": f"Bearer {token}", "X-Upload-Content-Length": str(size),
                              "X-Upload-Content-Type": "video/*"},
-                    json={"snippet": {"title": title, "description": description[:5000], "tags": tags or []},
+                    json={"snippet": {"title": title, "description": description[:5000], "tags": tags or [], **({"categoryId": category} if category else {})},
                           "status": status})
     # retries=1: repeating a finished upload would publish the video twice
     done = request("PUT", start.headers["Location"], what="YouTube", retries=1, timeout=1800, data=handle,

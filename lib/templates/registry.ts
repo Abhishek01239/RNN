@@ -6,7 +6,7 @@ import { seedCategories, type Category } from "../categories";
 import { hasAccounts } from "../env";
 import { log } from "../log";
 import { adminClient, anonClient, must } from "../supabase/server";
-import { configSchema, metadataSchema, requirementsOk, SHARED_MODULES, type Template } from "./schema";
+import { ASSET_FOLDERS, configSchema, metadataSchema, requirementsOk, SHARED_MODULES, type Template } from "./schema";
 
 const ROOT = path.join(process.cwd(), "templates");
 export const TEMPLATE_FILES = ["main.py", "requirements.txt", "README.md"] as const;
@@ -42,6 +42,12 @@ export function officialTemplates(): Promise<Template[]> {
 export const readShared = async (names: readonly string[]) =>
   Object.fromEntries(await Promise.all(names.filter((n) => (SHARED_MODULES as readonly string[]).includes(n))
     .map(async (n) => [`${n}.py`, await readFile(path.join(ROOT, "_shared", `${n}.py`), "utf8")] as const)));
+/** Fonts and models. They are the same for everyone and come only from this repository. */
+export async function readAssets(names: readonly string[] = []): Promise<Record<string, Uint8Array>> {
+  const out: Record<string, Uint8Array> = {};
+  for (const n of names.filter((n) => (ASSET_FOLDERS as readonly string[]).includes(n))) for (const file of await readdir(path.join(ROOT, "_assets", n))) out[`assets/${file}`] = new Uint8Array(await readFile(path.join(ROOT, "_assets", n, file)));
+  return out;
+}
 export const readDocker = async (name: string) => readFile(path.join(ROOT, "_docker", name), "utf8");
 
 export interface Stats { deployments: number; favorites: number; rating: number | null; ratings: number }

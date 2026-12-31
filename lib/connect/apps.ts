@@ -40,16 +40,17 @@ const who = async (url: string, token: string, read: (d: any) => unknown, init: 
 const form = (data: Record<string, string>): RequestInit => ({ method: "POST", body: new URLSearchParams(data) });
 const basic = (keys: string) => { const k = keysOf(keys)!; return `Basic ${Buffer.from(`${k.id}:${k.secret}`).toString("base64")}`; };
 
-const google = (scope: string): LoginApp => ({
+/** extra: permissions that make more possible, and that a user may leave unticked. */
+const google = (scope: string, ...extra: string[]): LoginApp => ({
   keys: "GOOGLE", authorize: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token",
-  scopes: ["openid", "email", scope], needed: [scope], extra: { access_type: "offline", prompt: "consent select_account" }, pkce: true, client: "body", kind: "token", margin: 1800,
+  scopes: ["openid", "email", scope, ...extra], needed: [scope], extra: { access_type: "offline", prompt: "consent select_account" }, pkce: true, client: "body", kind: "token", margin: 1800,
   label: (a) => who("https://openidconnect.googleapis.com/v1/userinfo", a.access_token!, (d) => d?.email),
   revoke: (t) => call("https://oauth2.googleapis.com/revoke", form({ token: t.refresh_token ?? t.access_token })),
 });
 
 export const loginApps: Record<string, LoginApp> = {
   google_sheets: google("https://www.googleapis.com/auth/spreadsheets"),
-  youtube: google("https://www.googleapis.com/auth/youtube.upload"),
+  youtube: google("https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/yt-analytics.readonly"),
   twitch: {
     keys: "TWITCH", authorize: "https://id.twitch.tv/oauth2/authorize", token: "https://id.twitch.tv/oauth2/token", scopes: ["channel:manage:clips", "editor:manage:clips"], needed: ["channel:manage:clips", "editor:manage:clips"],
     extra: { force_verify: "true" }, pkce: false, client: "body", kind: "token", margin: 1800,

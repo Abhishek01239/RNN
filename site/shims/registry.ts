@@ -5,4 +5,6 @@ const stats = { deployments: 0, favorites: 0, rating: null, ratings: 0 };
 export const getCatalog = async () => ({ categories: seedCategories, templates: data.templates.map((t) => ({ ...t, featured: data.featured.includes(t.meta.id), stats, addedAt: t.meta.changelog.at(-1)!.date })) });
 export const getTemplate = async (id: string) => (await getCatalog()).templates.find((t) => t.meta.id === id) ?? null;
 export const readShared = async (names: readonly string[]) => Object.fromEntries(names.map((n) => [`${n}.py`, data.shared[n]!]));
+const bytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+export const readAssets = async (names: readonly string[] = []) => Object.fromEntries(names.flatMap((n) => Object.entries(data.assets[n]!).map(([f, v]) => [`assets/${f}`, bytes(v)])));
 export const readDocker = async (name: string) => data.docker[name]!;

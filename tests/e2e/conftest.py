@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -17,7 +18,10 @@ KEYS = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_S
 
 def control(path, **data):
     req = urllib.request.Request(f"http://127.0.0.1:{BASE + 3}/{path}", json.dumps(data).encode())
-    return json.loads(urllib.request.urlopen(req, timeout=20).read())
+    try:
+        return json.loads(urllib.request.urlopen(req, timeout=20).read())
+    except urllib.error.HTTPError as exc:
+        raise AssertionError(f"The stand-in failed at {path}: {exc.read().decode()[:600]}") from exc
 
 
 @pytest.fixture(scope="session")

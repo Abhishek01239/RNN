@@ -48,7 +48,7 @@
       "key": "use_login",
       "type": "oauth",
       "label": "YouTube account",
-      "help": "Uploads to the channel you choose when you log in.",
+      "help": "Uploads to the channel you choose when you log in. Also tick the analytics permission, so the automation can learn.",
       "integration": "youtube"
     },
     {
@@ -79,7 +79,7 @@
       "key": "youtube_refresh_token",
       "type": "secret",
       "label": "YouTube refresh token",
-      "help": "From your own Google Cloud project, with the youtube.upload scope.",
+      "help": "From your own Google Cloud project, with the scopes youtube.upload and yt-analytics.readonly.",
       "required": true,
       "show_if": {
         "key": "use_login",
@@ -115,51 +115,136 @@
       "key": "videos_per_day",
       "type": "number",
       "label": "Longer videos per day",
-      "help": "One wide video made from several clips.",
+      "help": "Whole clips, one after another, with their own sound.",
       "required": true,
       "default": 0,
       "min": 0,
       "max": 2
     },
     {
-      "key": "clips_per_video",
+      "key": "long_minutes",
       "type": "number",
-      "label": "Clips in each longer video",
-      "default": 6,
-      "min": 3,
-      "max": 12
+      "label": "Shortest length of a longer video, in minutes",
+      "help": "It is made only when there are enough new clips, and never gets longer than 40 minutes.",
+      "default": 20,
+      "min": 1,
+      "max": 40
     },
     {
-      "key": "short_seconds",
-      "type": "number",
-      "label": "Longest Short, in seconds",
-      "help": "From a longer clip we keep the loudest part.",
-      "default": 45,
-      "min": 10,
-      "max": 60
+      "key": "captions",
+      "type": "checkbox",
+      "label": "Add captions",
+      "help": "The speech is turned into text on GitHub's computer. No key is needed.",
+      "default": true
+    },
+    {
+      "key": "show_title",
+      "type": "checkbox",
+      "label": "Write the headline on the Short",
+      "help": "The streamer's name is always shown.",
+      "default": true
+    },
+    {
+      "key": "learn",
+      "type": "checkbox",
+      "label": "Learn from my YouTube results",
+      "help": "Tries different layouts, fonts, lengths and zooms, then uses more of what people watch longest. It learns from public Shorts after three days.",
+      "default": true
     },
     {
       "key": "layout",
       "type": "select",
-      "label": "Vertical layout",
-      "default": "blur",
+      "label": "Layout when there is no facecam",
+      "help": "A facecam always goes on top of the gameplay.",
+      "default": "auto",
       "options": [
         {
-          "value": "blur",
-          "label": "Clip over a blurred background"
+          "value": "auto",
+          "label": "Whole clip over a blurred background"
         },
         {
           "value": "crop",
           "label": "Fill the screen with the middle"
         }
-      ]
+      ],
+      "show_if": {
+        "key": "learn",
+        "equals": [
+          false
+        ]
+      }
     },
     {
-      "key": "show_title",
+      "key": "punch_ins",
       "type": "checkbox",
-      "label": "Write the title on the Short",
-      "help": "The streamer's name is always shown.",
-      "default": true
+      "label": "Zoom in on loud moments",
+      "default": true,
+      "show_if": {
+        "key": "learn",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "headline_font",
+      "type": "select",
+      "label": "Headline font",
+      "default": "luckiest",
+      "options": [
+        {
+          "value": "luckiest",
+          "label": "Luckiest Guy"
+        },
+        {
+          "value": "anton",
+          "label": "Anton"
+        },
+        {
+          "value": "bangers",
+          "label": "Bangers"
+        },
+        {
+          "value": "bebas",
+          "label": "Bebas Neue"
+        }
+      ],
+      "show_if": {
+        "key": "learn",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "caption_font",
+      "type": "select",
+      "label": "Caption font",
+      "default": "luckiest",
+      "options": [
+        {
+          "value": "luckiest",
+          "label": "Luckiest Guy"
+        },
+        {
+          "value": "anton",
+          "label": "Anton"
+        },
+        {
+          "value": "bangers",
+          "label": "Bangers"
+        },
+        {
+          "value": "bebas",
+          "label": "Bebas Neue"
+        }
+      ],
+      "show_if": {
+        "key": "learn",
+        "equals": [
+          false
+        ]
+      }
     },
     {
       "key": "days_back",
@@ -167,7 +252,8 @@
       "label": "Use clips from the last days",
       "default": 7,
       "min": 1,
-      "max": 60
+      "max": 60,
+      "help": "Long videos need many clips, so use more days for them."
     },
     {
       "key": "min_views",
@@ -180,15 +266,15 @@
     {
       "key": "use_ai",
       "type": "checkbox",
-      "label": "Write better titles with AI",
-      "help": "Needs your own AI key. Without it, the clip's own title is used.",
+      "label": "Use AI to pick clips and write titles",
+      "help": "Needs your own AI key. Without it, clips are picked by views, sound, movement and speech, and keep their own title.",
       "default": false
     },
     {
       "key": "ai_base_url",
       "type": "text",
       "label": "AI provider address",
-      "help": "Any OpenAI-compatible API works. For captions it also needs a speech model with word times, such as Groq or OpenAI.",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
       "required": true,
       "default": "https://generativelanguage.googleapis.com/v1beta/openai",
       "pattern": "^https?://.+",
@@ -229,31 +315,6 @@
       }
     },
     {
-      "key": "captions",
-      "type": "checkbox",
-      "label": "Add captions of what is said",
-      "default": false,
-      "show_if": {
-        "key": "use_ai",
-        "equals": [
-          true
-        ]
-      }
-    },
-    {
-      "key": "speech_model",
-      "type": "text",
-      "label": "Speech model",
-      "help": "The exact name from your provider's list, for example whisper-large-v3-turbo.",
-      "required": true,
-      "show_if": {
-        "key": "captions",
-        "equals": [
-          true
-        ]
-      }
-    },
-    {
       "key": "visibility",
       "type": "select",
       "label": "Visibility",
@@ -279,7 +340,7 @@
       "type": "number",
       "label": "Hours between videos",
       "help": "The first goes out at once and YouTube publishes the others on time.",
-      "default": 4,
+      "default": 2,
       "min": 1,
       "max": 12,
       "show_if": {

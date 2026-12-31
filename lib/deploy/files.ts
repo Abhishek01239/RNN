@@ -1,7 +1,7 @@
 import "server-only";
 import { brand } from "../brand";
 import type { ConfigResult } from "../templates/config";
-import { readShared } from "../templates/registry";
+import { readAssets, readShared } from "../templates/registry";
 import { isSecret, type Field, type Template } from "../templates/schema";
 
 export type FileMap = Record<string, string | Uint8Array>;
@@ -11,7 +11,7 @@ export interface Target { slug: string; name: string; cron: string | null; timez
 export async function automationFiles(t: Template, config: Pick<ConfigResult, "values" | "files">): Promise<FileMap> {
   const logins = Object.fromEntries(t.fields.filter((f) => f.type === "oauth").map((f) => [f.key, f.integration]));
   const out: FileMap = {
-    ...(await readShared(t.meta.shared)), ...t.files,
+    ...(await readShared(t.meta.shared)), ...t.files, ...(await readAssets(t.meta.assets)),
     "config.json": JSON.stringify(config.values, null, 2) + "\n",
     "automation.json": JSON.stringify({ template: t.meta.id, version: t.meta.version, generated_by: brand.name, ...(Object.keys(logins).length ? { logins } : {}) }, null, 2) + "\n",
   };
@@ -46,7 +46,7 @@ export function workflowYaml(t: Template, target: Target, dir: string, secretKey
     // Lets the run prove to us which automation it is, so no password for the login is stored in the repository
     ...(loginUrl ? ["  id-token: write"] : []),
     "concurrency:", `  group: ${target.slug}`, "  cancel-in-progress: false",
-    "jobs:", "  run:", "    runs-on: ubuntu-24.04", "    timeout-minutes: 30",
+    "jobs:", "  run:", "    runs-on: ubuntu-24.04", `    timeout-minutes: ${meta.runtime.estimated_minutes >= 15 ? 150 : 30}`,
     "    defaults:", "      run:", `        working-directory: ${dir}`,
     "    steps:",
     `      - uses: ${ACTIONS.checkout}`, ...(meta.persist_state ? [] : ["        with:", "          persist-credentials: false"]),
