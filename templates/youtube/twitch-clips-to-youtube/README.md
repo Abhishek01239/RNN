@@ -14,7 +14,7 @@ Picks the best new clips of the channels and games you choose, finds the best mo
 
 ## How it works
 
-1. Twitch lists the clips of each channel. The most watched new ones come first.
+1. Twitch lists the clips made since you deployed. The most watched ones come first. Older clips are used only if you choose that.
 2. Twitch's official download gives the video, if you own the channel or are its Editor.
 3. Speech is turned into text, and AI can score the clip if you turn that on.
 4. ffmpeg makes a 1080 x 1920 Short with even sound at -14 LUFS.
@@ -51,6 +51,7 @@ Picks the best new clips of the channels and games you choose, finds the best mo
 | `punch_ins` | Zoom in on loud moments | checkbox | No |
 | `headline_font` | Headline font | select | No |
 | `caption_font` | Caption font | select | No |
+| `start_from` | Which clips to use | select | No |
 | `days_back` | Use clips from the last days | number | No |
 | `min_views` | Fewest views a clip needs | number | No |
 | `use_ai` | Use AI to pick clips and write titles | checkbox | No |
@@ -99,7 +100,7 @@ Open the game's page on Twitch and copy its name exactly, for example Grand Thef
 
 **No new clips match your settings**
 
-Use more days, fewer views or more games. Someone also has to make clips on the channel.
+By default only clips made after you deployed are used, so someone has to make a clip on the channel first. You can also choose older clips, fewer views or more games.
 
 **Learning is waiting**
 
@@ -107,7 +108,7 @@ Shorts must be public for three days first. If analytics is not allowed, log in 
 
 **No long video today**
 
-There were not enough new clips. Use more days, more channels or a shorter length.
+There were not enough new clips yet. They add up from day to day. You can also use more channels or a shorter length.
 
 **The login has ended**
 
@@ -119,6 +120,7 @@ YouTube locks uploads from unverified API projects as private. Request an API au
 
 ## Versions
 
+- 2.1.0 (2026-12-31): Uses only clips made after you deploy, unless you choose older ones. Deploying uploads nothing by itself.
 - 2.0.0 (2026-12-31): Facecam layout, best-moment finder, captions without a key, zooms, long videos of 20 to 40 minutes, and learning from YouTube Analytics.
 - 1.0.0 (2026-12-31): First release.
 

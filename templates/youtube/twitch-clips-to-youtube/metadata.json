@@ -11,7 +11,7 @@
     "clips",
     "gaming"
   ],
-  "version": "2.0.0",
+  "version": "2.1.0",
   "updated": "2026-12-31",
   "difficulty": "beginner",
   "license": "MIT",
@@ -40,7 +40,7 @@
     "Uploads the number you choose per day, and never the same clip twice"
   ],
   "how_it_works": [
-    "Twitch lists the clips of each channel. The most watched new ones come first.",
+    "Twitch lists the clips made since you deployed. The most watched ones come first. Older clips are used only if you choose that.",
     "Twitch's official download gives the video, if you own the channel or are its Editor.",
     "Speech is turned into text, and AI can score the clip if you turn that on.",
     "ffmpeg makes a 1080 x 1920 Short with even sound at -14 LUFS.",
@@ -109,7 +109,7 @@
     },
     {
       "problem": "No new clips match your settings",
-      "fix": "Use more days, fewer views or more games. Someone also has to make clips on the channel."
+      "fix": "By default only clips made after you deployed are used, so someone has to make a clip on the channel first. You can also choose older clips, fewer views or more games."
     },
     {
       "problem": "Learning is waiting",
@@ -117,7 +117,7 @@
     },
     {
       "problem": "No long video today",
-      "fix": "There were not enough new clips. Use more days, more channels or a shorter length."
+      "fix": "There were not enough new clips yet. They add up from day to day. You can also use more channels or a shorter length."
     },
     {
       "problem": "The login has ended",
@@ -129,6 +129,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.1.0",
+      "date": "2026-12-31",
+      "notes": "Uses only clips made after you deploy, unless you choose older ones. Deploying uploads nothing by itself."
+    },
     {
       "version": "2.0.0",
       "date": "2026-12-31",

@@ -247,13 +247,36 @@
       }
     },
     {
+      "key": "start_from",
+      "type": "select",
+      "label": "Which clips to use",
+      "help": "With new clips only, nothing is uploaded when you deploy. The first upload comes after someone makes a new clip.",
+      "default": "new",
+      "options": [
+        {
+          "value": "new",
+          "label": "Only clips made after I deploy"
+        },
+        {
+          "value": "recent",
+          "label": "Older clips too"
+        }
+      ]
+    },
+    {
       "key": "days_back",
       "type": "number",
       "label": "Use clips from the last days",
       "default": 7,
       "min": 1,
       "max": 60,
-      "help": "Long videos need many clips, so use more days for them."
+      "help": "Long videos need many clips, so use more days for them.",
+      "show_if": {
+        "key": "start_from",
+        "equals": [
+          "recent"
+        ]
+      }
     },
     {
       "key": "min_views",

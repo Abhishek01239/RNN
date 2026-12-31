@@ -136,6 +136,8 @@ def test_twitch_clips_reach_youtube_with_two_logins(page, account, servers):
     page.get_by_role("button", name="Deploy", exact=True).click()
     page.get_by_text("Tick this box to continue").first.wait_for()
     page.get_by_label("I own these clips").check()
+    assert page.get_by_label("Which clips to use").input_value() == "new"
+    page.get_by_label("Which clips to use").select_option("recent")
     page.get_by_role("button", name="Deploy", exact=True).click()
     page.wait_for_url("**/dashboard/automations/*")
     page.get_by_text("Successful").first.wait_for(timeout=170000)

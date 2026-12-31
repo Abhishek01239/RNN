@@ -11,7 +11,7 @@ import pytest
 
 SECRETS = {"twitch_client_id": "tw-client", "twitch_client_secret": "tw-secret", "twitch_refresh_token": "tw-refresh",
            "youtube_client_id": "yt-client", "youtube_client_secret": "yt-secret", "youtube_refresh_token": "yt-refresh"}
-BASE = {"have_permission": True, "shorts_per_day": 1, "videos_per_day": 0, "visibility": "private", "show_title": True, "captions": True, "learn": False, "layout": "auto", "punch_ins": True, "headline_font": "luckiest", "caption_font": "luckiest"}
+BASE = {"have_permission": True, "start_from": "recent", "shorts_per_day": 1, "videos_per_day": 0, "visibility": "private", "show_title": True, "captions": True, "learn": False, "layout": "auto", "punch_ins": True, "headline_font": "luckiest", "caption_font": "luckiest"}
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -54,9 +54,9 @@ def twitch(server, clip):
     class Fake:
         editor_of, uploads, seen_clips = {"77", "1"}, [], []
 
-        def add(self, cid, owner="1", views=10, game="g1", title="Insane clutch"):
+        def add(self, cid, owner="1", views=10, game="g1", title="Insane clutch", made="2026-12-30T10:00:00Z"):
             self.seen_clips.append({"id": cid, "url": f"https://clips.twitch.tv/{cid}", "broadcaster_id": owner, "broadcaster_name": {"1": "Asha", "2": "Other"}.get(owner, "Me"),
-                                    "game_id": game, "title": title, "view_count": views, "duration": 24.0})
+                                    "game_id": game, "title": title, "view_count": views, "duration": 24.0, "created_at": made})
     fake = Fake()
     fake.uploads, fake.seen_clips = [], []
 
@@ -238,3 +238,16 @@ def test_ai_picks_and_titles(deploy, twitch, server):
     run.config({**cfg, "shorts_per_day": 2})
     code, out = run()
     assert code == 0 and twitch.uploads[1]["meta"]["snippet"]["title"] == "Insane clutch | Asha #shorts" and "Continued without AI" in out
+
+
+def test_old_clips_are_never_used_by_default(deploy, twitch, server):
+    twitch.add("old", views=9999, made=f"{datetime.now(timezone.utc) - timedelta(hours=1):%Y-%m-%dT%H:%M:%SZ}")
+    cfg = {k: v for k, v in BASE.items() if k != "start_from"} | {"streamers": "asha", "visibility": "public"}
+    run = deploy("twitch-clips-to-youtube", cfg, SECRETS)
+    code, out = run()
+    assert code == 0 and "Nothing was uploaded" in out and not twitch.uploads and not any("helix" in c["path"] for c in server.calls)
+    code, out = run()
+    assert code == 0 and "No new clips match" in out and not twitch.uploads
+    twitch.add("fresh", views=1, made=f"{datetime.now(timezone.utc) + timedelta(seconds=5):%Y-%m-%dT%H:%M:%SZ}")
+    code, out = run()
+    assert code == 0 and len(twitch.uploads) == 1 and "clips.twitch.tv/fresh" in twitch.uploads[0]["meta"]["snippet"]["description"]

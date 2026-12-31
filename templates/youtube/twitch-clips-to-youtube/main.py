@@ -72,6 +72,13 @@ def main():
     if learns and mind["waiting"]:
         learning.learn(mind, access_token())
         state.save()
+    # Unless the owner asks for older clips, nothing made before the first run is ever used
+    older = cfg.get("start_from") == "recent"
+    if not older and not state.data.get("since"):
+        state.data["since"] = f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"
+        state.save()
+        return summary("Ready. Nothing was uploaded. Only clips made from now on will be used, starting with the next run.")
+    since = "" if older else state.data["since"]
     if shorts <= 0 and videos <= 0:
         return summary("Today's videos are already uploaded.")
 
@@ -79,8 +86,8 @@ def main():
     games = twitch.games(lines(cfg.get("games")))
     pool = []
     for channel in twitch.channels(lines(cfg.get("streamers"))):
-        found = [c | {"login": channel["login"]} for c in twitch.clips(channel["id"], number(cfg, "days_back", 1, 60, 7))]
-        fits = [c for c in found if not state.seen(c["id"]) and (not games or c["game_id"] in games) and c["view_count"] >= int(cfg.get("min_views") or 0) and c["duration"] >= 8]
+        found = [c | {"login": channel["login"]} for c in twitch.clips(channel["id"], number(cfg, "days_back", 1, 60, 7) if older else 60)]
+        fits = [c for c in found if c["created_at"] >= since and not state.seen(c["id"]) and (not games or c["game_id"] in games) and c["view_count"] >= int(cfg.get("min_views") or 0) and c["duration"] >= 8]
         log(f"{channel['display_name']}: {len(found)} clips, {len(fits)} new and matching")
         pool += fits
     pool.sort(key=lambda c: -c["view_count"])

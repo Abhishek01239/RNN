@@ -66,7 +66,7 @@ export async function startLogins(port) {
       if (s.live.get(token) !== "id.twitch.tv" || req.headers["client-id"] !== "login-id") return answer(401, {});
       if (path === "/helix/users") return answer(200, { data: [{ id: "77", login: "asha_plays", display_name: "Asha" }] });
       if (path === "/helix/games") return answer(200, { data: [{ id: "g1", name: "Minecraft" }] });
-      if (path === "/helix/clips") return answer(200, { data: [{ id: "Clip1", url: "https://clips.twitch.tv/Clip1", broadcaster_id: "77", broadcaster_name: "Asha", game_id: "g1", title: "What a save", view_count: 12, duration: 8 }], pagination: {} });
+      if (path === "/helix/clips") return answer(200, { data: [{ id: "Clip1", url: "https://clips.twitch.tv/Clip1", broadcaster_id: "77", broadcaster_name: "Asha", game_id: "g1", title: "What a save", view_count: 12, duration: 8, created_at: "2026-12-30T10:00:00Z" }], pagination: {} });
       return q.get("editor_id") === "77" ? answer(200, { data: [{ clip_id: "Clip1", landscape_download_url: `${s.url}/files/clip.mp4` }] }) : answer(403, {});
     }
     if (path.startsWith("/upload/youtube")) {
