@@ -2,7 +2,7 @@
 
 A website where people choose a ready-made automation, fill in a form and deploy it to **their own** GitHub Actions or server. Automation code never runs on the website.
 
-- 21 working Python automations, each with a settings schema, documentation and tests
+- 22 working Python automations, each with a settings schema, documentation and tests
 - Deployment to GitHub Actions with OAuth and PKCE, encrypted secrets, one atomic commit, confirmation by GitHub, runs, logs, retry, pause, update and delete
 - Docker and source downloads that need no account
 - Dashboard, saved connections, community submissions with review, admin area and 13 guides

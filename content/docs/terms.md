@@ -11,6 +11,7 @@ By using {{brand}} you agree to these terms.
 ## What you are responsible for
 
 - You may connect only accounts that you own or are allowed to use.
+- Upload or post only content that you own or have permission to use, including clips of other streamers.
 - Follow the rules of every service you connect. For YouTube features, that includes the [YouTube Terms of Service](https://www.youtube.com/t/terms).
 - Check what an automation does before you give it access to important data, and keep your own backups.
 - Costs at GitHub, AI providers and other services are yours.

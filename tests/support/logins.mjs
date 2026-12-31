@@ -1,5 +1,7 @@
 /** Stand-ins for the services with a login. As strict as the real ones about client keys, PKCE, redirect addresses and one-time codes. */
 import { createHash, randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import http from "node:http";
 
 const word = (p) => p + randomBytes(12).toString("hex");
@@ -10,16 +12,22 @@ const SERVICES = {
   "airtable.com": { page: "airtable.com", client: "basic", pkce: true, expires: 3600, rotate: true },
   "api.notion.com": { page: "api.notion.com", client: "basic", json: true, rotate: true },
   "api.dropboxapi.com": { page: "www.dropbox.com", client: "body", pkce: true, expires: 14400, rotate: false },
+  "id.twitch.tv": { page: "id.twitch.tv", client: "body", expires: 14000, rotate: false },
   "slack.com": { page: "slack.com", client: "basic", extra: (s) => ({ ok: true, team: { name: "Acme" }, incoming_webhook: { url: `${s.hooks}/slack`, channel: "#alerts" } }) },
   "discord.com": { page: "discord.com", client: "basic", pkce: true, expires: 604800, extra: (s) => ({ webhook: { name: "Alerts", url: `${s.hooks}/discord` } }) },
 };
 export async function startLogins(port) {
-  const s = { codes: new Map(), live: new Map(), renewals: new Map(), revoked: [], posts: [], deny: false, untick: false, expires: 0, rows: [["Name"]], hooks: "" };
+  const s = { codes: new Map(), live: new Map(), renewals: new Map(), revoked: [], posts: [], uploads: [], deny: false, untick: false, expires: 0, rows: [["Name"]], hooks: "" };
   const server = http.createServer(async (req, res) => {
     let text = ""; for await (const part of req) text += part;
     const url = new URL(req.url, "http://x"), [, host, ...rest] = url.pathname.split("/"), path = "/" + rest.join("/"), q = url.searchParams;
     const answer = (status, data) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(data)); };
-    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1];
+    const token = /^(?:Bearer|OAuth) (.+)$/.exec(req.headers.authorization ?? "")?.[1];
+    if (path === "/clip.mp4") {
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=1280x720:r=30:d=8", "-f", "lavfi", "-i", "sine=d=8", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "/tmp/stand-in-clip.mp4"]);
+      res.writeHead(200, { "Content-Type": "video/mp4" }); return res.end(readFileSync("/tmp/stand-in-clip.mp4"));
+    }
+    if (path === "/upload-session") { s.uploads.at(-1).bytes = text.length; return answer(200, { id: "vid1" }); }
     if (host === "hooks") { s.posts.push({ path, body: JSON.parse(text) }); return answer(200, {}); }
     if (/oauth/.test(path) && /auth(orize)?$|oauth\/$/.test(path) && req.method === "GET") {
       const code = word("code"), back = new URL(q.get("redirect_uri"));
@@ -49,10 +57,22 @@ export async function startLogins(port) {
       const access = word("access-"), seconds = s.expires || service.expires, renewal = service.expires || service.rotate ? word("renewal-") : undefined;
       s.live.set(access, host);
       if (renewal && (service.rotate || data.grant_type !== "refresh_token")) s.renewals.set(renewal, scope);
-      return answer(200, { access_token: access, scope, ...(seconds ? { expires_in: seconds } : {}), ...(renewal && (service.rotate || data.grant_type !== "refresh_token") ? { refresh_token: renewal } : {}), ...service.extra?.(s) });
+      return answer(200, { access_token: access, scope: host === "id.twitch.tv" ? scope.split(" ") : scope, ...(seconds ? { expires_in: seconds } : {}), ...(renewal && (service.rotate || data.grant_type !== "refresh_token") ? { refresh_token: renewal } : {}), ...service.extra?.(s) });
     }
     if (/revoke/.test(path)) { s.revoked.push(host); return answer(200, {}); }
     if (!s.live.has(token)) return answer(401, { error: "expired" });
+    if (path.endsWith("/oauth2/validate")) return answer(200, { login: "asha_plays", user_id: "77", client_id: "login-id", scopes: ["channel:manage:clips", "editor:manage:clips"] });
+    if (host === "api.twitch.tv") {
+      if (s.live.get(token) !== "id.twitch.tv" || req.headers["client-id"] !== "login-id") return answer(401, {});
+      if (path === "/helix/users") return answer(200, { data: [{ id: "77", login: "asha_plays", display_name: "Asha" }] });
+      if (path === "/helix/games") return answer(200, { data: [{ id: "g1", name: "Minecraft" }] });
+      if (path === "/helix/clips") return answer(200, { data: [{ id: "Clip1", url: "https://clips.twitch.tv/Clip1", broadcaster_id: "77", broadcaster_name: "Asha", game_id: "g1", title: "What a save", view_count: 12, duration: 8 }], pagination: {} });
+      return q.get("editor_id") === "77" ? answer(200, { data: [{ clip_id: "Clip1", landscape_download_url: `${s.url}/files/clip.mp4` }] }) : answer(403, {});
+    }
+    if (path.startsWith("/upload/youtube")) {
+      if (s.live.get(token) !== "oauth2.googleapis.com") return answer(401, {});
+      s.uploads.push(JSON.parse(text)); res.writeHead(200, { Location: `${s.url}/files/upload-session` }); return res.end("{}");
+    }
     if (/userinfo|get_current_account|whoami/.test(path)) return answer(200, { email: "me@example.com" });
     if (/user_account/.test(path)) return answer(200, { username: "pinner" });
     if (/users\/me/.test(path)) return answer(200, { bot: { workspace_name: "My workspace" } });

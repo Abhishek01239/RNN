@@ -26,7 +26,7 @@ const all = await officialTemplates();
 const entries: CatalogEntry[] = all.map((t) => ({ ...t, stats: { deployments: t.meta.id === "excel-to-csv" ? 3 : 0, favorites: 0, rating: null, ratings: 0 }, addedAt: "2026-01-01" }));
 
 describe("templates", () => {
-  it("loads all 21 from disk", () => expect(all.length).toBe(21));
+  it("loads all 22 from disk", () => expect(all.length).toBe(22));
   it("uses known categories and integrations", () => {
     for (const t of all) {
       expect(seedCategories.map((c) => c.id)).toContain(t.meta.category);
@@ -51,11 +51,11 @@ describe("search", () => {
     expect(find({ q: "zzz" })).toEqual([]);
   });
   it("filters, sorts and pages", () => {
-    expect(find({ category: "youtube" }).length).toBe(2);
+    expect(find({ category: "youtube" }).length).toBe(3);
     expect(find({ integration: "google_sheets", difficulty: "beginner" })).toEqual(["sheet-duplicate-cleaner"]);
     expect(find({ sort: "popular" })[0]).toBe("excel-to-csv");
     const p = searchTemplates(entries, seedCategories, { page: 99 });
-    expect([p.page, p.pages, p.items.length]).toEqual([2, 2, 9]);
+    expect([p.page, p.pages, p.items.length]).toEqual([2, 2, 10]);
   });
   it("treats special characters as text", () => expect(() => find({ q: "(+[ $" })).not.toThrow());
 });

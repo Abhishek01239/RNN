@@ -70,25 +70,25 @@ def secret(key: str, required: bool = True) -> str:
     return value
 
 
-def login_token() -> str:
+def login_token(setting: str = "use_login") -> str:
     """A short-lived token for the account the owner logged in to, or "" when they use their own key.
 
     GitHub signs a statement about this run, and the site that deployed it checks the signature. So the
     repository holds no password for the account, and the token stops working by itself.
     """
-    if not config().get("use_login"):
+    if not config().get(setting):
         return ""
     ask, proof, site = (os.environ.get(k, "") for k in ("ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "LOGIN_URL"))
     if not (ask and proof and site):
         raise AutomationError("Account login works only in an automation deployed to GitHub Actions. Redeploy it, or use your own key.")
     signed = request("GET", ask, params={"audience": site}, headers={"Authorization": f"Bearer {proof}"}, what="GitHub identity").json()["value"]
     template = json.loads((BASE / "automation.json").read_text("utf-8"))
-    res = request("GET", f"{site}/api/connections/token", params={"service": template["login"]}, headers={"Authorization": f"Bearer {signed}"},
+    res = request("GET", f"{site}/api/connections/token", params={"service": template["logins"][setting]}, headers={"Authorization": f"Bearer {signed}"},
                   ok=(401, 403, 409, 429, 503), what="The account login")
     if not res.ok:
         raise AutomationError(str(res.json().get("error", "The account login failed")))
     token = res.json()["access_token"]
-    os.environ["SECRET_LOGIN_TOKEN"] = token  # from here on it is removed from everything we print
+    os.environ["SECRET_" + setting.upper()] = token  # from here on it is removed from everything we print
     if os.environ.get("GITHUB_ACTIONS"):
         print(f"::add-mask::{token}", flush=True)
     return token

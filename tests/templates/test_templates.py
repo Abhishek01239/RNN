@@ -177,7 +177,7 @@ def test_account_login(deploy, server, sheet, monkeypatch, template, service):
                       "GET /q.csv": "id,image_url,title,publish_at\na,https://x/i.png,Due,2020-01-01T00:00Z\n", "POST /pins": (201, {"id": "9"})}
     run = deploy(template, {"use_login": True, "spreadsheet_id": "sheet123", "worksheet_name": "Sheet1", "match_columns": "Email", "video_url": server.url + "/v.mp4", "title": "Hi",
                             "board_id": "5", "queue_url": server.url + "/q.csv"})
-    (run.folder / "automation.json").write_text(json.dumps({"login": service}))
+    (run.folder / "automation.json").write_text(json.dumps({"logins": {"use_login": service}}))
     code, out = run()
     assert code == 1 and "Account login works only" in out  # not on GitHub
     for key, value in {"ACTIONS_ID_TOKEN_REQUEST_URL": server.url + "/identity?api-version=2.0", "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "proof", "LOGIN_URL": server.url}.items():

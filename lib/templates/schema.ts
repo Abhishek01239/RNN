@@ -3,7 +3,7 @@ import { z } from "zod";
 /** The contract for a template: metadata.json and schema.json are checked against this. */
 export const FIELD_TYPES = ["text", "textarea", "number", "email", "secret", "select", "multiselect", "checkbox", "radio",
   "date", "time", "file", "credentials", "oauth"] as const;
-export const SHARED_MODULES = ["runtime", "notify", "llm", "sheets", "mailbox_tools", "youtube", "feeds"] as const;
+export const SHARED_MODULES = ["runtime", "notify", "llm", "sheets", "mailbox_tools", "youtube", "feeds", "twitch", "video"] as const;
 export const SCHEDULES = ["manual", "15_minutes", "30_minutes", "hourly", "6_hours", "daily", "weekly", "custom"] as const;
 
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase letters, numbers and hyphens").max(60);
@@ -43,7 +43,7 @@ export const configSchema = z.strictObject({ fields: z.array(fieldSchema).max(50
     if (["select", "multiselect", "radio"].includes(f.type) && !f.options) issue("needs options");
     if (["credentials", "oauth"].includes(f.type) && !f.integration) issue("needs an integration");
     if (["secret", "credentials", "oauth"].includes(f.type) && f.default !== undefined) issue("a secret or login cannot have a default value");
-    if (f.type === "oauth" && f.key !== "use_login") issue("a login field must use the key use_login");
+    if (f.type === "oauth" && !/^use_([a-z0-9]+_)?login$/.test(f.key)) issue("a login field must use the key use_login, or use_NAME_login for a second one");
     if (f.show_if && !seen.has(f.show_if.key)) issue(`show_if must name an earlier field, not ${f.show_if.key}`);
     seen.set(f.key, f);
   });

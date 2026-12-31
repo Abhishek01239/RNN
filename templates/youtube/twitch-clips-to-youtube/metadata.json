@@ -1,0 +1,126 @@
+{
+  "id": "twitch-clips-to-youtube",
+  "name": "Twitch Clips to YouTube Shorts",
+  "summary": "Turn the best Twitch clips into Shorts and upload them every day.",
+  "description": "Finds the most watched new clips of the channels and games you choose, makes vertical Shorts or one longer video from them, credits the streamer and uploads to your YouTube channel.",
+  "category": "youtube",
+  "tags": [
+    "twitch",
+    "youtube",
+    "shorts",
+    "clips",
+    "gaming"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-31",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "scissors",
+      "label": "Best Twitch clips"
+    },
+    {
+      "icon": "youtube",
+      "label": "Edit for Shorts"
+    },
+    {
+      "icon": "upload",
+      "label": "Upload to YouTube"
+    }
+  ],
+  "what_it_does": [
+    "Picks the most watched new clips by channel and game",
+    "Keeps the loudest part of a long clip",
+    "Makes a 1080 x 1920 Short with a title and the streamer's name",
+    "Can join several clips into one longer video",
+    "Uploads the number you choose per day, with hours between them",
+    "Never uploads a clip twice"
+  ],
+  "how_it_works": [
+    "Twitch lists the clips of each channel from the last days.",
+    "Clips are filtered by game and views, and sorted by views.",
+    "Twitch's official download gives the video, if you own the channel or are its Editor.",
+    "ffmpeg cuts, reframes and evens out the sound.",
+    "The result goes to YouTube with a link to the clip and the streamer."
+  ],
+  "prerequisites": [
+    "A Twitch account that owns the channel, or that the streamer added as an Editor.",
+    "A YouTube channel to log in with.",
+    "Clips on the Twitch channel. This automation uses existing clips and does not record streams."
+  ],
+  "integrations": {
+    "required": [
+      "twitch",
+      "youtube"
+    ],
+    "optional": [
+      "openai_compatible"
+    ]
+  },
+  "permissions": [
+    "Twitch: manage clips on your channel and on channels where you are an Editor. It only lists and downloads.",
+    "YouTube: upload videos (youtube.upload)"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "daily",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 12,
+    "memory_mb": 3000
+  },
+  "shared": [
+    "runtime",
+    "twitch",
+    "video",
+    "youtube",
+    "llm"
+  ],
+  "persist_state": true,
+  "outputs": "none",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "Editing takes about 2 minutes of GitHub time per Short. Three Shorts a day fit in the free minutes of a private repository. AI titles and captions use your own AI key.",
+  "security_notes": [
+    "If you turn on AI, the clip's title and, for captions, its sound are sent to your AI provider.",
+    "Clips can contain music that YouTube blocks or claims."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "Twitch did not allow these downloads",
+      "fix": "Twitch gives files only to the channel's owner and its Editors. Ask the streamer to add you under Roles in their Creator Dashboard, or use your own channel."
+    },
+    {
+      "problem": "Twitch has no game with this name",
+      "fix": "Open the game's page on Twitch and copy its name exactly, for example Grand Theft Auto V."
+    },
+    {
+      "problem": "No new clips match your settings",
+      "fix": "Use more days, fewer views or more games. Someone also has to make clips on the channel."
+    },
+    {
+      "problem": "The login has ended",
+      "fix": "Open Integrations on the site and log in to the account again. You do not have to redeploy."
+    },
+    {
+      "problem": "The video stays private",
+      "fix": "YouTube locks uploads from unverified API projects as private. Request an API audit from Google."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-31",
+      "notes": "First release."
+    }
+  ]
+}

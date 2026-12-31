@@ -1,0 +1,4 @@
+requests==2.34.2
+Pillow==13.0.0
+imageio-ffmpeg==0.8.2
+font-roboto==0.0.1

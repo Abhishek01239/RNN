@@ -14,7 +14,7 @@ export async function finishLogin(userId: string, id: string, code: string, veri
   const app = loginApps[id]!;
   const answer = await exchange(app, { grant_type: "authorization_code", code, redirect_uri: callbackUrl(), ...(app.pkce ? { code_verifier: verifier } : {}) });
   if (!answer.access_token) { log("warn", "login.refused", { service: id, reason: answer.error }); throw new AppError(400, "The service did not confirm the login.", "login_failed"); }
-  const scopes = (answer.scope ?? "").split(/[\s,]+/).filter(Boolean);
+  const scopes = (Array.isArray(answer.scope) ? answer.scope : (answer.scope ?? "").split(/[\s,]+/)).filter(Boolean);
   if (app.needed?.some((s) => !scopes.includes(s))) throw new AppError(400, "A permission was not granted.", "login_scopes");
   const label = await app.label(answer);
   const credential = app.kind === "webhook" ? app.webhook!(answer) : JSON.stringify(toToken(answer));
@@ -41,7 +41,7 @@ export async function loginToken(userId: string, id: string): Promise<Token> {
     if (answer.error === "not_configured") throw new AppError(503, `${nameOf(id)} login is switched off on this site.`, "login_not_configured");
     const message = `The ${nameOf(id)} login has ended. Log in to it again on the Integrations page.`;
     log("warn", "login.renew_refused", { service: id, reason: answer.error });
-    if (/invalid_grant|invalid_token|expired|http_40[01]/.test(answer.error ?? "")) await setConnectionStatus(userId, id, message);
+    if (/invalid_grant|invalid_token|expired|http_40[01]|^bad request$/i.test(answer.error ?? "")) await setConnectionStatus(userId, id, message);
     throw new AppError(409, message, "login_ended");
   }
   const next = toToken(answer, token), row = (await listConnections(userId)).find((c) => c.integration_id === id);

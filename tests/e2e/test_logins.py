@@ -6,8 +6,8 @@ import pytest
 from conftest import SITE
 from test_deploy import connect, wait_status
 
-NAMES = {"google_sheets": "Google Sheets", "youtube": "YouTube", "pinterest": "Pinterest", "slack": "Slack", "discord": "Discord", "notion": "Notion", "airtable": "Airtable", "dropbox": "Dropbox"}
-LABELS = {"pinterest": "pinner", "slack": "Acme, #alerts", "discord": "Alerts", "notion": "My workspace"}
+NAMES = {"google_sheets": "Google Sheets", "youtube": "YouTube", "twitch": "Twitch", "pinterest": "Pinterest", "slack": "Slack", "discord": "Discord", "notion": "Notion", "airtable": "Airtable", "dropbox": "Dropbox"}
+LABELS = {"twitch": "asha_plays", "pinterest": "pinner", "slack": "Acme, #alerts", "discord": "Alerts", "notion": "My workspace"}
 
 
 @pytest.fixture(autouse=True)
@@ -117,6 +117,32 @@ def test_login_runs_an_automation_without_a_stored_password(page, account, serve
     page.get_by_text("Deployed. GitHub confirmed the workflow.").wait_for()
     files = servers("repo", repo="octo-user/login-sheets")["files"]
     assert "id-token" not in files[path] and ask(page, sign())[0] == 403
+
+
+def test_twitch_clips_reach_youtube_with_two_logins(page, account, servers):
+    account("Ravi")
+    connect(page)
+    page.goto(f"{SITE}/automations/twitch-clips-to-youtube/deploy")
+    page.screenshot(path="/tmp/twitch-form.png", full_page=True)
+    page.get_by_label("Games").fill("Minecraft")
+    page.get_by_label("Shorts per day").fill("1")
+    page.get_by_role("link", name="Connect Twitch").click()
+    page.get_by_text("Twitch is connected as asha_plays.").wait_for()
+    page.get_by_role("link", name="Connect YouTube").click()
+    page.get_by_text("YouTube is connected as me@example.com.").wait_for()
+    assert page.get_by_label("Games").input_value() == "Minecraft"
+    page.get_by_label("Create a repository").check()
+    page.get_by_label("Repository name").fill("my-clips")
+    page.get_by_role("button", name="Deploy", exact=True).click()
+    page.get_by_text("Tick this box to continue").first.wait_for()
+    page.get_by_label("I own these clips").check()
+    page.get_by_role("button", name="Deploy", exact=True).click()
+    page.wait_for_url("**/dashboard/automations/*")
+    page.get_by_text("Successful").first.wait_for(timeout=90000)
+    (up,) = servers("logins")["uploads"]
+    assert up["snippet"]["title"] == "What a save | Asha" and up["bytes"] > 50_000
+    repo = servers("repo", repo="octo-user/my-clips")
+    assert repo["secrets"] == {}
 
 
 def test_channel_logins_become_ordinary_secrets(page, account, servers):

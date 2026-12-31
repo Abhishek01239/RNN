@@ -9,11 +9,11 @@ export interface Target { slug: string; name: string; cron: string | null; timez
 
 /** Everything the automation needs, without secrets. Paths are relative to its folder. */
 export async function automationFiles(t: Template, config: Pick<ConfigResult, "values" | "files">): Promise<FileMap> {
-  const login = t.fields.find((f) => f.type === "oauth")?.integration;
+  const logins = Object.fromEntries(t.fields.filter((f) => f.type === "oauth").map((f) => [f.key, f.integration]));
   const out: FileMap = {
     ...(await readShared(t.meta.shared)), ...t.files,
     "config.json": JSON.stringify(config.values, null, 2) + "\n",
-    "automation.json": JSON.stringify({ template: t.meta.id, version: t.meta.version, generated_by: brand.name, ...(login ? { login } : {}) }, null, 2) + "\n",
+    "automation.json": JSON.stringify({ template: t.meta.id, version: t.meta.version, generated_by: brand.name, ...(Object.keys(logins).length ? { logins } : {}) }, null, 2) + "\n",
   };
   for (const file of Object.values(config.files)) if (file.data !== undefined) out[`files/${file.name}`] = Buffer.from(file.data, "base64");
   return out;

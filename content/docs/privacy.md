@@ -20,6 +20,7 @@ We use cookies only to keep you logged in and to complete logins. There are no a
 | GitHub | Repositories and workflows | Create, run, show and delete your automations in the repository you choose |
 | Google Sheets | See and edit spreadsheets, and your email address | Read and write the spreadsheet you enter in an automation. The email address shows you which account is connected. |
 | YouTube | Upload videos, and your email address | Upload the videos you list in an automation |
+| Twitch | Manage clips on your channel and on channels where you are an Editor | Find and download the clips an automation uploads for you. We do not create or change clips. |
 | Pinterest | Read boards, create pins, account name | Publish the pins you list in an automation |
 | Slack, Discord | Post to one channel you choose | Send the messages of your automation |
 | Notion, Airtable, Dropbox | The pages, bases or files you approve | Only for automations you deploy that use them |

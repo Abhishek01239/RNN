@@ -3,7 +3,7 @@ import { env } from "../env";
 import { AppError } from "../errors";
 
 /** The services people can connect by logging in. Each needs one app, registered once by the site owner. */
-export interface Answer { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string; error?: string; [key: string]: unknown }
+export interface Answer { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string | string[]; error?: string; [key: string]: unknown }
 interface LoginApp {
   /** The keys are read from {keys}_CLIENT_ID and {keys}_CLIENT_SECRET. Integrations can share one app. */
   keys: string;
@@ -50,6 +50,12 @@ const google = (scope: string): LoginApp => ({
 export const loginApps: Record<string, LoginApp> = {
   google_sheets: google("https://www.googleapis.com/auth/spreadsheets"),
   youtube: google("https://www.googleapis.com/auth/youtube.upload"),
+  twitch: {
+    keys: "TWITCH", authorize: "https://id.twitch.tv/oauth2/authorize", token: "https://id.twitch.tv/oauth2/token", scopes: ["channel:manage:clips", "editor:manage:clips"], needed: ["channel:manage:clips", "editor:manage:clips"],
+    extra: { force_verify: "true" }, pkce: false, client: "body", kind: "token", margin: 1800,
+    label: (a) => who("https://id.twitch.tv/oauth2/validate", a.access_token!, (d) => d?.login, { headers: { Authorization: `OAuth ${a.access_token}` } }),
+    revoke: (t) => call("https://id.twitch.tv/oauth2/revoke", form({ client_id: keysOf("TWITCH")!.id, token: t.access_token })),
+  },
   slack: {
     keys: "SLACK", authorize: "https://slack.com/oauth/v2/authorize", token: "https://slack.com/api/oauth.v2.access", scopes: ["incoming-webhook"], pkce: false, client: "basic", kind: "webhook",
     label: async (a) => { const w = a.incoming_webhook as { channel?: string } | undefined, t = a.team as { name?: string } | undefined; return [t?.name, w?.channel].filter(Boolean).join(", ") || "Slack"; },

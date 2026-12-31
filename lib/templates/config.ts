@@ -77,6 +77,7 @@ export function validateConfig(fields: Field[], input: ConfigInput, context: {
     }
     if (f.type === "checkbox") {
       if (raw !== undefined && typeof raw !== "boolean") fail("Choose on or off");
+      else if (f.required && !raw) fail("Tick this box to continue");
       else out.values[f.key] = Boolean(raw ?? f.default ?? false);
       continue;
     }
