@@ -108,19 +108,6 @@
       }
     },
     {
-      "key": "pexels_api_key",
-      "type": "secret",
-      "label": "Pexels API key",
-      "help": "Free at pexels.com/api. With a YouTube login you do not need it.",
-      "required": true,
-      "show_if": {
-        "key": "use_login",
-        "equals": [
-          false
-        ]
-      }
-    },
-    {
       "key": "shorts_per_day",
       "type": "number",
       "label": "Shorts per day",

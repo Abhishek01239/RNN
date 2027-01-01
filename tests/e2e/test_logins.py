@@ -223,14 +223,14 @@ def test_a_slow_repository_list_keeps_the_choice(page, account, servers):
     assert page.get_by_label("Create a repository").is_checked() and page.get_by_label("Repository name").input_value() == "fresh"
 
 
-def test_a_short_needs_no_key_and_gets_stock_videos_through_the_site(page, account, servers):
+def test_a_short_needs_no_key(page, account, servers):
     account("Tara")
     connect(page)
     page.goto(f"{SITE}/automations/topic-to-youtube-short/deploy")
     page.get_by_label("What your channel is about").select_option("ocean")
     page.get_by_role("link", name="Connect YouTube").click()
     page.get_by_text("YouTube is connected as me@example.com.").wait_for()
-    assert page.get_by_label("What your channel is about").input_value() == "ocean" and page.get_by_label("Pexels API key").count() == 0 and page.get_by_label("AI API key").count() == 0
+    assert page.get_by_label("What your channel is about").input_value() == "ocean" and page.get_by_label("AI API key").count() == 0
     page.screenshot(path="/tmp/topic-form.png", full_page=True)
     page.get_by_label("Create a repository").check()
     page.get_by_label("Repository name").fill("my-shorts")
@@ -241,10 +241,3 @@ def test_a_short_needs_no_key_and_gets_stock_videos_through_the_site(page, accou
     repo = servers("repo", repo="octo-user/my-shorts")
     path = next(f for f in repo["files"] if f.startswith(".github/workflows/"))
     assert repo["secrets"] == {} and "actions/cache@" in repo["files"][path] and "/models" in repo["files"][path] and "upload-artifact" in repo["files"][path]
-    token = servers("identity", repo="octo-user/my-shorts", workflow=path, aud=SITE)["token"]
-    get = lambda t: page.request.get(f"{SITE}/api/stock?query=deep%20sea", headers={"Authorization": f"Bearer {t}"})
-    r = get(token)
-    assert r.status == 200 and r.json()["videos"][0]["video_files"][0]["height"] == 1920 and "site-pexels-key" not in r.text()
-    get(token)
-    assert servers("logins").get("stock", 0) <= 1  # the second answer is our copy, which even survives a restart
-    assert get("nonsense").status == 401 and get(servers("identity", repo="octo-user/my-shorts", workflow=path, aud=SITE, stranger=True)["token"]).status == 401

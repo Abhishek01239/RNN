@@ -4,18 +4,29 @@ from __future__ import annotations
 import os
 import random
 import re
+import time
 from typing import Any, Callable
 
-from runtime import request
+from runtime import AutomationError, log, request
 
 AGENT = {"User-Agent": "AutoFlow-automation/1.0 (https://autoflow-marketplace.vercel.app; one article per video)"}
 # Not for light videos made without a person checking first
 SKIP = re.compile(r"\b(murder|killing|massacre|rape|suicide|genocide|shooting|bombing|execution|terroris|lynching|abuse|porn|holocaust|election)", re.I)
 
 
+def ask(api: str, **params: Any) -> list[dict[str, Any]]:
+    """The pages of an answer. Wikimedia reports a busy server inside a normal answer, so that is tried again."""
+    for attempt in range(5):
+        data = request("GET", api, params={"action": "query", "format": "json", "formatversion": 2, **params}, headers=AGENT, what="Wikipedia").json()
+        if "error" not in data:
+            return (data.get("query") or {}).get("pages") or []
+        log(f"Wikipedia is busy ({data['error'].get('code')}), try {attempt + 1} of 5")
+        time.sleep(float(os.environ.get("AUTOMATION_BACKOFF", "5")) * (attempt + 1))
+    raise AutomationError("Wikipedia is too busy now. Run the automation again later.")
+
+
 def _ask(**params: Any) -> list[dict[str, Any]]:
-    res = request("GET", os.environ.get("WIKIPEDIA_API", "https://en.wikipedia.org/w/api.php"), params={"action": "query", "format": "json", "formatversion": 2, **params}, headers=AGENT, what="Wikipedia")
-    return (res.json().get("query") or {}).get("pages") or []
+    return ask(os.environ.get("WIKIPEDIA_API", "https://en.wikipedia.org/w/api.php"), **params)
 
 
 def article(title: str) -> dict[str, str] | None:

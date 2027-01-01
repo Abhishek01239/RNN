@@ -26,7 +26,7 @@ We use cookies only to keep you logged in and to complete logins. There are no a
 | Slack, Discord | Post to one channel you choose | Send the messages of your automation |
 | Notion, Airtable, Dropbox | The pages, bases or files you approve | Only for automations you deploy that use them |
 
-The content of your spreadsheets, Drive files, videos, pins and files is processed by your own automation in your own GitHub account. It does not pass through our servers, and we do not read or store it. One exception: when an automation looks for stock videos, its search words, such as "night sky", go through our server to Pexels. We keep the results for a day, without your name.
+The content of your spreadsheets, Drive files, videos, pins and files is processed by your own automation in your own GitHub account. It does not pass through our servers, and we do not read or store it.
 
 ## Google user data
 

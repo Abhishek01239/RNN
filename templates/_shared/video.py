@@ -286,17 +286,36 @@ def make_short(clip: Path, out: Path, info: dict[str, Any], *, start: float, raw
     return out
 
 
+def _still(photo: Path, out: Path, seconds: float, inward: bool) -> Path:
+    """A photo that slowly moves closer or away. A wide one stands in front of its own blurred copy, so that less is cut off."""
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    try:
+        with Image.open(photo) as raw:
+            img = ImageOps.exif_transpose(raw).convert("RGB")
+    except Exception as exc:
+        raise AutomationError("A downloaded file is not a photo") from exc
+    full = (1620, 2880)  # larger than the video, so the movement stays smooth
+    if img.width > img.height * 0.9:
+        page = ImageEnhance.Brightness(ImageOps.fit(img, (270, 480)).filter(ImageFilter.GaussianBlur(14)).resize(full, Image.Resampling.BICUBIC)).enhance(0.45)
+        front = ImageOps.fit(img, (full[0], 1800), Image.Resampling.LANCZOS)
+        page.paste(front, (0, (full[1] - front.height) // 2))
+    else:
+        page = ImageOps.fit(img, full, Image.Resampling.LANCZOS, centering=(0.5, 0.35))
+    flat = photo.with_suffix(".jpg")
+    page.save(flat, quality=94)
+    frames = max(2, round(seconds * 30))
+    zoom = f"1+0.11*on/{frames}" if inward else f"1.11-0.11*on/{frames}"
+    ffmpeg("-i", flat, "-vf", f"zoompan=z='{zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps=30,setsar=1,format=yuv420p", "-frames:v", frames, "-c:v", "libx264", "-preset", "veryfast", "-crf", 14, "-video_track_timescale", 90000, out)
+    return out
+
+
 def make_story(scenes: list[tuple[Path, float]], voice: Path, out: Path, *, words: list[Word], title: str, title_seconds: float, headline_font: str, caption_font: str) -> Path:
-    """Stock clips cut to the narration, with captions and a headline. scenes: file and seconds."""
-    parts, length = [], sum(s for _, s in scenes)
-    for i, (clip, seconds) in enumerate(scenes):
-        part = out.parent / f"scene{i}.mp4"
-        ffmpeg("-stream_loop", -1, "-i", clip, "-t", f"{seconds:.3f}", "-an", "-vf", "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,setsar=1,fps=30,format=yuv420p",
-               "-c:v", "libx264", "-preset", "veryfast", "-crf", 14, "-video_track_timescale", 90000, part)
-        parts.append(part)
+    """Photos that follow the narration, with captions and a headline. scenes: file and seconds."""
+    length = sum(s for _, s in scenes)
+    parts = [_still(photo, out.parent / f"scene{i}.mp4", seconds, i % 2 == 0) for i, (photo, seconds) in enumerate(scenes)]
     listing = out.with_suffix(".txt")
     listing.write_text("".join(f"file '{p.resolve()}'\n" for p in parts), "utf-8")
-    picture = f"[0:v]setpts=PTS-STARTPTS,eq=brightness=-0.03:saturation=1.08{_captions(out.parent, words, length, caption_font)}{_titles(out.parent, title, '', 'top', headline_font, title_seconds)},format=yuv420p[v]"
+    picture = f"[0:v]setpts=PTS-STARTPTS,eq=saturation=1.06{_captions(out.parent, words, length, caption_font)}{_titles(out.parent, title, '', 'top', headline_font, title_seconds)},format=yuv420p[v]"
     ffmpeg("-f", "concat", "-safe", 0, "-i", listing, "-i", voice, "-filter_complex", f"{picture};[1:a]highpass=f=70,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[s]", "-map", "[v]", "-map", "[s]", "-t", f"{length:.3f}",
            "-c:v", "libx264", "-preset", "medium", "-crf", 19, "-profile:v", "high", "-g", 60, "-maxrate", "12M", "-bufsize", "24M", "-c:a", "aac", "-b:a", "192k", "-ar", 48000, "-ac", 2, "-movflags", "+faststart", out)
     return out

@@ -1,8 +1,8 @@
 {
   "id": "topic-to-youtube-short",
   "name": "Topic to YouTube Short",
-  "summary": "Choose a subject and get a finished Short with voice, video and captions every day.",
-  "description": "Picks a topic, writes a script from its Wikipedia article, checks the facts, speaks it, adds stock videos and captions, and uploads it to your YouTube channel. You need no AI key, no voice key and no camera.",
+  "summary": "Choose a subject and get a finished Short with voice, photos and captions every day.",
+  "description": "Picks a topic, writes a script from its Wikipedia article, checks the facts, speaks it, adds real photos and captions, and uploads it to your YouTube channel. You need no keys and no camera.",
   "category": "youtube",
   "tags": [
     "youtube",
@@ -11,7 +11,7 @@
     "ai",
     "voice"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updated": "2027-01-01",
   "difficulty": "beginner",
   "license": "MIT",
@@ -34,7 +34,7 @@
     "Writes a new script every day about the subject you choose",
     "Uses only facts from a Wikipedia article, and checks each line against it",
     "Speaks with a natural voice",
-    "Adds upright stock videos, captions and a headline",
+    "Adds moving photos of the real thing, captions and a headline",
     "Uploads the Short and keeps a copy of the file",
     "Never uses the same topic twice"
   ],
@@ -43,7 +43,7 @@
     "An open AI model writes the script on GitHub's computer. No AI account is needed.",
     "The same model checks each line against the article. Lines without proof are changed or left out.",
     "An open voice model speaks the script.",
-    "Pexels gives free stock videos that fit each line.",
+    "Wikimedia Commons gives free photos of the topic and of what each line talks about. The photographers are credited.",
     "ffmpeg joins them into a 1080 x 1920 Short, and YouTube receives it."
   ],
   "prerequisites": [
@@ -78,7 +78,7 @@
     "llm",
     "wiki",
     "voice",
-    "stock",
+    "photos",
     "video",
     "learning",
     "youtube"
@@ -104,8 +104,8 @@
       "fix": "YouTube locks uploads from unverified API projects as private. Until the site is approved, download the file from the run on GitHub and upload it yourself."
     },
     {
-      "problem": "The stock video search is not set up",
-      "fix": "The owner of this site must add a Pexels key. It is free."
+      "problem": "Wikipedia is too busy now",
+      "fix": "Its servers were busy. Run it again later."
     },
     {
       "problem": "The free models could not be downloaded",
@@ -121,6 +121,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2027-01-01",
+      "notes": "Real photos from Wikimedia Commons instead of stock videos, so no key is needed anywhere."
+    },
     {
       "version": "1.0.0",
       "date": "2027-01-01",

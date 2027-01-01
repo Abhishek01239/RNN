@@ -60,11 +60,6 @@ export async function startLogins(port) {
       return answer(200, { access_token: access, scope: host === "id.twitch.tv" ? scope.split(" ") : scope, ...(seconds ? { expires_in: seconds } : {}), ...(renewal && (service.rotate || data.grant_type !== "refresh_token") ? { refresh_token: renewal } : {}), ...service.extra?.(s) });
     }
     if (/revoke/.test(path)) { s.revoked.push(host); return answer(200, {}); }
-    if (host === "api.pexels.com") {
-      s.stock = (s.stock ?? 0) + 1;
-      if (req.headers.authorization !== "site-pexels-key") return answer(401, {});
-      return answer(200, { videos: [{ id: 7, duration: 9, url: "https://www.pexels.com/video/7/", image: "not needed", user: { id: 1, name: "Maker" }, video_files: [{ id: 1, file_type: "video/mp4", width: 1080, height: 1920, fps: 30, link: "https://videos.pexels.com/7.mp4" }] }] });
-    }
     if (!s.live.has(token)) return answer(401, { error: "expired" });
     if (path.endsWith("/oauth2/validate")) return answer(200, { login: "asha_plays", user_id: "77", client_id: "login-id", scopes: ["channel:manage:clips", "editor:manage:clips"] });
     if (host === "api.twitch.tv") {

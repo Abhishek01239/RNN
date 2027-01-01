@@ -1,13 +1,13 @@
-"""Pick a topic, read its Wikipedia article, write and check a script, speak it, put stock videos and captions on it, and upload it as a YouTube Short."""
+"""Pick a topic, read its Wikipedia article, write and check a script, speak it, put photos and captions on it, and upload it as a YouTube Short."""
 import re
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import learning
+import photos
 import video
 from runtime import BASE, AutomationError, State, config, lines, log, run, summary, write_output
-from stock import pick
 from voice import narrate
 from wiki import next_article
 from writer import Writer
@@ -59,7 +59,7 @@ def write(ai, cfg, source, hook, count):
     script = ai.ask(role, article + f"""Write the narration of a vertical short video about this source. Never add a fact, number, name or cause that is not in it.
 Write {count} lines. Each line is one spoken sentence of 7 to 14 words in plain, natural English. {HOOKS[hook]} No greeting and no "imagine".
 Then tell it as a story where each line builds on the one before and nothing is repeated. Keep the best detail for the end. The last line lands the point. Never ask for likes or follows.
-search: 1 to 3 words for stock footage of something real and filmable that fits the line, such as "night sky stars" or "old computer". No names of people.
+search: 1 to 3 words for a photo of something real that fits the line, such as "night sky stars" or "old computer". No names of people.
 title: under 60 characters, true and curious, no emoji. description: two short sentences. tags: 8 search words.{f' The channel owner also wishes: {wish[:500]}' if wish else ''}""", {"type": "object", "required": ["lines", "title", "description", "tags"], "properties": {
                         "lines": {"type": "array", "minItems": count, "maxItems": count, "items": {"type": "object", "properties": {"say": TEXT, "search": TEXT}, "required": ["say", "search"]}},
                         "title": {**TEXT, "maxLength": 90}, "description": {**TEXT, "maxLength": 400}, "tags": {"type": "array", "items": TEXT, "maxItems": 8}}}, creative=True)
@@ -132,19 +132,19 @@ def main():
             with tempfile.TemporaryDirectory(dir=BASE) as tmp:
                 folder = Path(tmp)
                 seconds, words = narrate([s for s, _ in script], folder / "voice.wav", str(cfg.get("voice") or "af_heart"))
-                scenes, credits = [], {}
+                album, scenes, shown = photos.Photos(source["title"], own_niche or niche, used), [], []
                 for i, (_, search) in enumerate(script):
-                    clip = pick([search, search.split()[-1] if search else "", source["title"], own_niche or niche], used)
-                    used.append(clip["id"])
-                    credits[clip["by"]] = clip["page"]
-                    scenes.append((video.save(clip["link"], folder / f"stock{i}.mp4", 200), seconds[i]))
-                log(f"Editing {sum(seconds):.0f} seconds with {len(scenes)} stock videos")
+                    photo = album.pick(i, search)
+                    shown.append(photo)
+                    scenes.append((photos.save(photo, folder / f"photo{i}.img"), seconds[i]))
+                used += [p["id"] for p in shown]
+                log(f"Editing {sum(seconds):.0f} seconds with {len(scenes)} photos")
                 path = video.make_story(scenes, folder / "voice.wav", folder / "short.mp4", words=words if cfg.get("captions", True) else [], title=video.headline(title), title_seconds=seconds[0] + 0.5 if choices["headline"] == "start" else 0,
                                         headline_font=choices["headline_font"], caption_font=choices["caption_font"])
                 write_output(f"{title}.mp4", path.read_bytes())  # a copy that the owner can download
                 word = lambda t: "".join(c for c in t if c.isalnum())
                 marks = " ".join(f"#{m}" for m in list(dict.fromkeys(w for w in ["shorts", word(own_niche or niche), *map(word, tags)] if w))[:6])
-                body = (f"{about}\n\nSource: {source['title']}, Wikipedia, CC BY-SA 4.0: {source['url']}\nFootage from Pexels (https://www.pexels.com) by {', '.join(credits)}\nWritten and voiced with AI.\n\n{marks}").replace("<", "").replace(">", "")
+                body = (f"{about}\n\nSource: {source['title']}, Wikipedia, CC BY-SA 4.0: {source['url']}\nWritten and voiced with AI.\n\n{marks}\n\n{photos.credits(shown)}").replace("<", "").replace(">", "")
                 at = datetime.now(timezone.utc) + timedelta(hours=gap * len(done))
                 later = visibility == "public" and bool(done)
                 video_id = upload_file(access_token(), path, title=f"{title} #shorts", description=body, tags=[t[:40] for t in tags], category="27", privacy=visibility,

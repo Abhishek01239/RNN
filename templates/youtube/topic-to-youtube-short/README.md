@@ -1,13 +1,13 @@
 # Topic to YouTube Short
 
-Picks a topic, writes a script from its Wikipedia article, checks the facts, speaks it, adds stock videos and captions, and uploads it to your YouTube channel. You need no AI key, no voice key and no camera.
+Picks a topic, writes a script from its Wikipedia article, checks the facts, speaks it, adds real photos and captions, and uploads it to your YouTube channel. You need no keys and no camera.
 
 ## What it does
 
 - Writes a new script every day about the subject you choose
 - Uses only facts from a Wikipedia article, and checks each line against it
 - Speaks with a natural voice
-- Adds upright stock videos, captions and a headline
+- Adds moving photos of the real thing, captions and a headline
 - Uploads the Short and keeps a copy of the file
 - Never uses the same topic twice
 
@@ -17,7 +17,7 @@ Picks a topic, writes a script from its Wikipedia article, checks the facts, spe
 2. An open AI model writes the script on GitHub's computer. No AI account is needed.
 3. The same model checks each line against the article. Lines without proof are changed or left out.
 4. An open voice model speaks the script.
-5. Pexels gives free stock videos that fit each line.
+5. Wikimedia Commons gives free photos of the topic and of what each line talks about. The photographers are credited.
 6. ffmpeg joins them into a 1080 x 1920 Short, and YouTube receives it.
 
 ## Before you start
@@ -35,7 +35,6 @@ Picks a topic, writes a script from its Wikipedia article, checks the facts, spe
 | `youtube_client_id` | Google OAuth client ID | secret | Yes, if shown |
 | `youtube_client_secret` | Google OAuth client secret | secret | Yes, if shown |
 | `youtube_refresh_token` | YouTube refresh token | secret | Yes, if shown |
-| `pexels_api_key` | Pexels API key | secret | Yes, if shown |
 | `shorts_per_day` | Shorts per day | number | Yes |
 | `length` | Length | select | No |
 | `voice` | Voice | select | No |
@@ -50,7 +49,7 @@ Picks a topic, writes a script from its Wikipedia article, checks the facts, spe
 | `hours_between` | Hours between videos | number | No |
 | `made_for_kids` | These videos are made for kids | checkbox | No |
 
-Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`, `SECRET_PEXELS_API_KEY`, `SECRET_AI_API_KEY`.
+Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`, `SECRET_AI_API_KEY`.
 
 ## Run it yourself
 
@@ -80,9 +79,9 @@ Everything it uses is free. One Short takes about 15 minutes of GitHub time, so 
 
 YouTube locks uploads from unverified API projects as private. Until the site is approved, download the file from the run on GitHub and upload it yourself.
 
-**The stock video search is not set up**
+**Wikipedia is too busy now**
 
-The owner of this site must add a Pexels key. It is free.
+Its servers were busy. Run it again later.
 
 **The free models could not be downloaded**
 
@@ -98,6 +97,7 @@ Open Integrations on the site and log in to YouTube again. You do not have to re
 
 ## Versions
 
+- 1.1.0 (2027-01-01): Real photos from Wikimedia Commons instead of stock videos, so no key is needed anywhere.
 - 1.0.0 (2027-01-01): First release.
 
 License: MIT
