@@ -1,10 +1,11 @@
-"""Find the best new Twitch clips, edit them into Shorts and long videos, upload them to YouTube, and learn from the results."""
+"""Take the best new clips from Twitch or from a Google Drive folder, edit them into Shorts and long videos, upload them to YouTube, and learn from the results."""
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import learning
 import video
+from drive import Drive
 from llm import chat_json
 from moments import find_best_moment, timestamped_transcript
 from runtime import BASE, AutomationError, State, config, lines, log, run, summary
@@ -54,10 +55,53 @@ def texts(clip, game, ai, short):
     word = lambda t: "".join(c for c in str(t) if c.isalnum())
     listed = lambda key: [str(t) for t in ai[key]] if isinstance(ai.get(key), list) else []
     marks = list(dict.fromkeys(w for w in [*(["shorts"] if short else []), word(game), "twitch", "gaming", *map(word, listed("hashtags"))] if w))[:10]
-    credit = f"🎥 Clip by {clip['broadcaster_name']} on Twitch: {clip['url']}\nWatch live: https://www.twitch.tv/{clip['login']}"
+    credit = f"🎥 Clip by {clip['broadcaster_name']} on Twitch{': ' + clip['url'] if clip['url'] else ''}\nWatch live: https://www.twitch.tv/{clip['login']}"
     body = f"{credit}\n\n{str(ai.get('description') or '').strip()}\n\n{' '.join(f'#{m}' for m in marks)}".replace("<", "").replace(">", "")
     tags = [t[:40] for t in dict.fromkeys([game, clip["broadcaster_name"], "twitch clips", "gaming", "highlights", *listed("tags")]) if t][:15]
     return title[:100], body, tags
+
+
+def from_twitch(cfg, state, since):
+    """The matching clips, most watched first, the names of their games, and a function that downloads one."""
+    twitch = Twitch()
+    games = twitch.games(lines(cfg.get("games")))
+    pool, blocked = [], set()
+    for channel in twitch.channels(lines(cfg.get("streamers"))):
+        found = [c | {"login": channel["login"]} for c in twitch.clips(channel["id"], 60 if since else number(cfg, "days_back", 1, 60, 7))]
+        fits = [c for c in found if c["created_at"] >= since and not state.seen(c["id"]) and (not games or c["game_id"] in games) and c["view_count"] >= int(cfg.get("min_views") or 0) and c["duration"] >= 8]
+        log(f"{channel['display_name']}: {len(found)} clips, {len(fits)} new and matching")
+        pool += fits
+    pool.sort(key=lambda c: -c["view_count"])
+    if pool and not games:
+        ids = list(dict.fromkeys(c["game_id"] for c in pool if c["game_id"]))[:100]
+        games = {g["id"]: g["name"] for g in twitch.get("games", [("id", i) for i in ids]).json()["data"]} if ids else {}
+
+    def fetch(clip, path):
+        if clip["broadcaster_id"] in blocked:
+            return False
+        try:
+            url = twitch.link(clip)
+        except PermissionError:
+            blocked.add(clip["broadcaster_id"])
+            log(f"Skipped {clip['broadcaster_name']}: this streamer has not made {twitch.name} an Editor, so Twitch does not allow the download.")
+            return False
+        return bool(url and video.save(url, path))
+
+    def nothing():
+        if blocked and not pool:
+            raise AutomationError(f"Twitch did not allow these downloads. Use your own channel, or ask the streamer to add {twitch.name} as an Editor in their Twitch dashboard.")
+        summary("No new clips match your settings.")
+    return pool, games, fetch, nothing
+
+
+def from_drive(cfg, state):
+    """The same for the videos in the owner's Drive folder. The file's name is the title, and the oldest file comes first."""
+    drive, game = Drive(), str(cfg.get("clip_game") or "").strip()
+    found = drive.videos(str(cfg.get("drive_folder") or ""), str(cfg.get("credit") or "").strip().lstrip("@"))
+    pool = [{"id": f"drive:{f['id']}", "title": " ".join(Path(f["name"]).stem.replace("_", " ").split()), "url": "", "broadcaster_name": f["streamer"], "login": f["streamer"].lower(),
+             "game_id": "drive", "view_count": "unknown", "file_info": f} for f in found if not state.seen(f"drive:{f['id']}")]
+    log(f"Google Drive: {len(found)} videos, {len(pool)} not used yet")
+    return pool, {"drive": game}, lambda clip, path: bool(drive.save(clip["file_info"], path)), lambda: summary("No new videos in your Google Drive folder. Add some, and the next run uses them.")
 
 
 def main():
@@ -73,7 +117,8 @@ def main():
         learning.learn(mind, access_token())
         state.save()
     # Unless the owner asks for older clips, nothing made before the first run is ever used
-    older = cfg.get("start_from") == "recent"
+    drive = cfg.get("source") == "drive"  # the owner chose every file in that folder
+    older = drive or cfg.get("start_from") == "recent"
     if not older and not state.data.get("since"):
         state.data["since"] = f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"
         state.save()
@@ -82,40 +127,28 @@ def main():
     if shorts <= 0 and videos <= 0:
         return summary("Today's videos are already uploaded.")
 
-    twitch = Twitch()
-    games = twitch.games(lines(cfg.get("games")))
-    pool = []
-    for channel in twitch.channels(lines(cfg.get("streamers"))):
-        found = [c | {"login": channel["login"]} for c in twitch.clips(channel["id"], number(cfg, "days_back", 1, 60, 7) if older else 60)]
-        fits = [c for c in found if c["created_at"] >= since and not state.seen(c["id"]) and (not games or c["game_id"] in games) and c["view_count"] >= int(cfg.get("min_views") or 0) and c["duration"] >= 8]
-        log(f"{channel['display_name']}: {len(found)} clips, {len(fits)} new and matching")
-        pool += fits
-    pool.sort(key=lambda c: -c["view_count"])
-    names = games
-    if pool and not games:
-        ids = list(dict.fromkeys(c["game_id"] for c in pool if c["game_id"]))[:100]
-        names = {g["id"]: g["name"] for g in twitch.get("games", [("id", i) for i in ids]).json()["data"]} if ids else {}
-    blocked, done = set(), []
+    pool, names, fetch, nothing = from_drive(cfg, state) if drive else from_twitch(cfg, state, since)
+    done = []
 
     def next_clip(folder):
-        """Downloads the most watched clip that is left. None when there are no more."""
+        """Downloads the next clip that is left. None when there are no more."""
         while pool:
             clip = pool.pop(0)
-            if clip["broadcaster_id"] in blocked:
+            path = folder / f"clip{len(pool)}.mp4"
+            if not fetch(clip, path):
                 continue
             try:
-                url = twitch.link(clip)
-            except PermissionError:
-                blocked.add(clip["broadcaster_id"])
-                log(f"Skipped {clip['broadcaster_name']}: this streamer has not made {twitch.name} an Editor, so Twitch does not allow the download.")
+                clip |= video.probe(path) | {"file": path}
+            except AutomationError:
+                if not drive:
+                    raise
+                log(f"Skipped '{clip['title']}': it is not a video that can be read.")
+                state.mark(clip["id"])
                 continue
-            if not url:
-                continue
-            clip["file"] = video.save(url, folder / f"clip{len(pool)}.mp4")
-            clip |= video.probe(clip["file"])
-            if clip["height"] >= 480:
+            if clip["height"] >= 480 and clip["seconds"] >= 7.5:
                 return clip
-            log(f"Skipped a clip of only {clip['height']}p.")
+            log(f"Skipped '{clip['title']}': {clip['height']}p and {clip['seconds']:.0f} seconds. It needs 480p and 8 seconds.")
+            path.unlink()
             state.mark(clip["id"])
         return None
 
@@ -202,9 +235,7 @@ def main():
         if done:
             summary("\n".join(done + [learning.report(mind)] * bool(learns and mind["scored"])))
     if not done:
-        if blocked and not pool:
-            raise AutomationError(f"Twitch did not allow these downloads. Use your own channel, or ask the streamer to add {twitch.name} as an Editor in their Twitch dashboard.")
-        summary("No new clips match your settings.")
+        nothing()
 
 
 if __name__ == "__main__":

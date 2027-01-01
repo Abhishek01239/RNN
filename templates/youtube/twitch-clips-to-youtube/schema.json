@@ -1,11 +1,34 @@
 {
   "fields": [
     {
+      "key": "source",
+      "type": "select",
+      "label": "Where the clips come from",
+      "required": true,
+      "default": "twitch",
+      "options": [
+        {
+          "value": "twitch",
+          "label": "Twitch channels"
+        },
+        {
+          "value": "drive",
+          "label": "A Google Drive folder"
+        }
+      ]
+    },
+    {
       "key": "use_twitch_login",
       "type": "oauth",
       "label": "Twitch account",
       "help": "Works for your own channel, and for channels where the streamer made you an Editor.",
-      "integration": "twitch"
+      "integration": "twitch",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "twitch"
+        ]
+      }
     },
     {
       "key": "twitch_client_id",
@@ -41,6 +64,102 @@
         "key": "use_twitch_login",
         "equals": [
           false
+        ]
+      }
+    },
+    {
+      "key": "use_drive_login",
+      "type": "oauth",
+      "label": "Google Drive account",
+      "help": "Read only. Nothing in your Drive is changed or deleted.",
+      "integration": "google_drive",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "drive"
+        ]
+      }
+    },
+    {
+      "key": "drive_client_id",
+      "type": "secret",
+      "label": "Google OAuth client ID for Drive",
+      "required": true,
+      "show_if": {
+        "key": "use_drive_login",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "drive_client_secret",
+      "type": "secret",
+      "label": "Google OAuth client secret for Drive",
+      "required": true,
+      "show_if": {
+        "key": "use_drive_login",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "drive_refresh_token",
+      "type": "secret",
+      "label": "Google Drive refresh token",
+      "help": "From your own Google Cloud project, with the scope drive.readonly.",
+      "required": true,
+      "show_if": {
+        "key": "use_drive_login",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "drive_folder",
+      "type": "text",
+      "label": "Link to your Google Drive folder",
+      "help": "Each video becomes one Short, and its file name becomes the title. Use files of 8 seconds to 20 minutes.",
+      "required": true,
+      "placeholder": "https://drive.google.com/drive/folders/...",
+      "pattern": "^(https://drive\\.google\\.com/.*[A-Za-z0-9_\\-]{10,}.*|[A-Za-z0-9_\\-]{10,})$",
+      "pattern_help": "Open the folder in Google Drive and copy its link",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "drive"
+        ]
+      }
+    },
+    {
+      "key": "credit",
+      "type": "text",
+      "label": "Streamer's Twitch name",
+      "help": "Shown on every video. For several streamers, make a folder inside yours for each one, named after them.",
+      "required": true,
+      "placeholder": "streamer_name",
+      "pattern": "^@?[A-Za-z0-9_]{2,25}$",
+      "pattern_help": "Use the name from the Twitch address, without spaces",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "drive"
+        ]
+      }
+    },
+    {
+      "key": "clip_game",
+      "type": "text",
+      "label": "Game",
+      "help": "Used in the tags and description.",
+      "placeholder": "Minecraft",
+      "max_length": 60,
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "drive"
         ]
       }
     },
@@ -93,14 +212,26 @@
       "type": "textarea",
       "label": "Twitch channels",
       "help": "One Twitch name per line. Leave empty for your own channel. For another streamer, they must first add you as an Editor.",
-      "placeholder": "streamer_name"
+      "placeholder": "streamer_name",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "twitch"
+        ]
+      }
     },
     {
       "key": "games",
       "type": "textarea",
       "label": "Games",
       "help": "One per line, exactly as on Twitch. Leave empty for all games.",
-      "placeholder": "Minecraft\nGrand Theft Auto V"
+      "placeholder": "Minecraft\nGrand Theft Auto V",
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "twitch"
+        ]
+      }
     },
     {
       "key": "shorts_per_day",
@@ -261,7 +392,13 @@
           "value": "recent",
           "label": "Older clips too"
         }
-      ]
+      ],
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "twitch"
+        ]
+      }
     },
     {
       "key": "days_back",
@@ -284,7 +421,13 @@
       "label": "Fewest views a clip needs",
       "default": 0,
       "min": 0,
-      "max": 1000000
+      "max": 1000000,
+      "show_if": {
+        "key": "source",
+        "equals": [
+          "twitch"
+        ]
+      }
     },
     {
       "key": "use_ai",

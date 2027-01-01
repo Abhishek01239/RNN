@@ -7,7 +7,7 @@ import { ANON, createDatabase, SERVICE, startSupabase } from "./supabase.mjs";
 const base = Number(process.env.TEST_PORT ?? 4600);
 const db = await startSupabase(await createDatabase("test_e2e"), base + 1);
 const logins = await startLogins(base + 5);
-const gh = await startGitHub({ port: base + 2, env: { AUTOMATION_BACKOFF: "0", SHEETS_API: `${logins.url}/sheets.googleapis.com`, TWITCH_API: `${logins.url}/api.twitch.tv`, TWITCH_ID_API: `${logins.url}/id.twitch.tv`, YOUTUBE_API: `${logins.url}/www.googleapis.com` } });
+const gh = await startGitHub({ port: base + 2, env: { AUTOMATION_BACKOFF: "0", SHEETS_API: `${logins.url}/sheets.googleapis.com`, DRIVE_API: `${logins.url}/www.googleapis.com`, TWITCH_API: `${logins.url}/api.twitch.tv`, TWITCH_ID_API: `${logins.url}/id.twitch.tv`, YOUTUBE_API: `${logins.url}/www.googleapis.com` } });
 http.createServer(async (req, res) => {
   let text = ""; for await (const part of req) text += part;
   const data = text ? JSON.parse(text) : {};

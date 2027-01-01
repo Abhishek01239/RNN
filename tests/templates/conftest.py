@@ -87,7 +87,7 @@ def deploy(tmp_path, monkeypatch, server):
         env = {"AUTOMATION_DIR": str(folder), "AUTOMATION_BACKOFF": "0", "TELEGRAM_API": server.url,
                "SHEETS_API": server.url, "PINTEREST_API": server.url, "YOUTUBE_API": server.url,
                "GOOGLE_TOKEN_API": server.url + "/token", "ARXIV_API": server.url + "/arxiv",
-               "TWITCH_API": server.url, "YOUTUBE_ANALYTICS_API": server.url, "TWITCH_ID_API": server.url + "/id"}
+               "TWITCH_API": server.url, "DRIVE_API": server.url, "YOUTUBE_ANALYTICS_API": server.url, "TWITCH_ID_API": server.url + "/id"}
         env |= {"SECRET_" + k.upper(): v for k, v in (secrets or {}).items()}
         for key, value in env.items():
             monkeypatch.setenv(key, value)

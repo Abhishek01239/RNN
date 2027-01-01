@@ -251,3 +251,68 @@ def test_old_clips_are_never_used_by_default(deploy, twitch, server):
     twitch.add("fresh", views=1, made=f"{datetime.now(timezone.utc) + timedelta(seconds=5):%Y-%m-%dT%H:%M:%SZ}")
     code, out = run()
     assert code == 0 and len(twitch.uploads) == 1 and "clips.twitch.tv/fresh" in twitch.uploads[0]["meta"]["snippet"]["description"]
+
+
+DRIVE = {**BASE, "source": "drive", "drive_folder": "https://drive.google.com/drive/folders/ROOTfolder123?usp=sharing", "credit": "@Asha_Plays", "clip_game": "Minecraft"}
+DRIVE_KEYS = {k: v for k, v in SECRETS.items() if k.startswith("youtube")} | {"drive_client_id": "d-client", "drive_client_secret": "d-secret", "drive_refresh_token": "d-refresh"}
+
+
+@pytest.fixture
+def drive(server, twitch, clip):
+    """One folder with a streamer's folder in it. Any Twitch call fails the test."""
+    from urllib.parse import parse_qs
+    kind, folder = "video/mp4", "application/vnd.google-apps.folder"
+    inside = {"ROOTfolder123": [], "SUBfolder1234": []}
+
+    def add(fid, name, where="ROOTfolder123", day=1, seconds=24, **more):
+        inside[where].append({"id": fid, "name": name, "mimeType": more.pop("mime", kind), "size": "1000", "createdTime": f"2026-12-{day:02}T00:00:00Z", "videoMediaMetadata": {"durationMillis": str(seconds * 1000)}, **more})
+        server.routes[f"GET /drive/v3/files/{fid}"] = lambda c: clip if "alt=media" in c["query"] and c["headers"]["Authorization"] == "Bearer yt-access" else (403, {})
+
+    def listing(call):
+        q = parse_qs(call["query"])
+        assert call["headers"]["Authorization"] == "Bearer yt-access" and "trashed = false" in q["q"][0]
+        files = inside[q["q"][0].split("'")[1]]
+        at = int(q.get("pageToken", ["0"])[0])
+        return {"files": files[at:at + 2], **({"nextPageToken": str(at + 2)} if at + 2 < len(files) else {})}
+    for path in [r for r in server.routes if "helix" in r or "/id/" in r]:
+        del server.routes[path]
+    server.routes |= {"GET /drive/v3/files": listing, "GET /drive/v3/files/ROOTfolder123": {"mimeType": folder}, "GET /drive/v3/files/justAvideo123": {"mimeType": kind}}
+    return types.SimpleNamespace(add=add, folder=folder)
+
+
+def test_clips_from_a_drive_folder(deploy, twitch, drive, server, bundled, tmp_path):
+    drive.add("second", "He_did it <again>.mp4", day=5)
+    drive.add("SUBfolder1234", "OtherStreamer", mime=drive.folder)
+    drive.add("bad-folder", "Clips from Ravi!", mime=drive.folder)
+    drive.add("first", "Wild save.mov", where="SUBfolder1234", day=2)
+    drive.add("stream", "Whole stream.mp4", seconds=9000)
+    drive.add("locked", "Locked.mp4", capabilities={"canDownload": False})
+    run = deploy("twitch-clips-to-youtube", {**DRIVE, "shorts_per_day": 5}, DRIVE_KEYS)
+    code, out = run()
+    assert code == 0, out
+    a, b = (u["meta"]["snippet"] for u in twitch.uploads)
+    assert a["title"] == "Wild save | OtherStreamer #shorts" and "https://www.twitch.tv/otherstreamer" in a["description"]
+    assert b["title"] == "He did it again | Asha_Plays #shorts" and "https://www.twitch.tv/asha_plays" in b["description"] and "#Minecraft" in b["description"] and "drive" not in b["description"].lower()
+    for text in ("Skipped 'Whole stream.mp4'", "Skipped 'Locked.mp4'", "Skipped the folder 'Clips from Ravi!'", "2 videos, 2 not used yet"):
+        assert text in out
+    assert look(bundled, twitch.uploads[1]["file"], tmp_path)[0] == (1080, 1920) and "yt-access" not in out and "d-refresh" not in out
+    assert not any("helix" in c["path"] for c in server.calls) and all(c["method"] == "GET" for c in server.calls if "/drive/" in c["path"])
+    code, out = run()  # every file is used once
+    assert code == 0 and "No new videos in your Google Drive folder" in out and len(twitch.uploads) == 2
+
+
+def test_drive_problems_are_explained(deploy, twitch, drive, server):
+    run = deploy("twitch-clips-to-youtube", DRIVE, DRIVE_KEYS)
+    for link, text in (("https://drive.google.com/drive/folders/unknownFolder9", "no such folder"), ("https://drive.google.com/file/d/x?id=justAvideo123", "This link opens a file"), ("https://drive.google.com/", "not a link")):
+        run.config({**DRIVE, "drive_folder": link})
+        code, out = run()
+        assert code == 1 and text in out, out
+    run.config(DRIVE)
+    server.routes["GET /drive/v3/files/ROOTfolder123"] = (403, {"error": {"errors": [{"reason": "accessNotConfigured"}]}})
+    assert "API is switched off" in run()[1]
+    server.routes["GET /drive/v3/files/ROOTfolder123"] = {"mimeType": drive.folder}
+    drive.add("broken", "Broken.mp4", day=1)
+    drive.add("good", "Good one.mp4", day=2)
+    server.routes["GET /drive/v3/files/broken"] = b"this is not a video"
+    code, out = run()  # one broken file does not stop the others
+    assert code == 0 and "Skipped 'Broken'" in out and twitch.uploads[0]["meta"]["snippet"]["title"].startswith("Good one"), out

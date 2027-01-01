@@ -30,7 +30,7 @@ export const integrations: Integration[] = [
   { id: "supabase", name: "Supabase and Postgres", icon: "database", description: "Read and write tables.", auth: "Connection string", support: "per-automation", permissions: ["What your database user is allowed to do"] },
   { id: "rest_api", name: "REST API", icon: "globe", description: "Read data from any JSON API.", auth: "Bearer token", support: "per-automation", permissions: ["What your API token is allowed to do"] },
   { id: "webhooks", name: "Webhooks", icon: "webhook", description: "Start an automation from your own server with a GitHub event.", auth: "GitHub token on your server", support: "per-automation", permissions: ["Start workflows in one repository"] },
-  { id: "google_drive", name: "Google Drive", icon: "folder", description: "Work with files in Drive.", auth: "OAuth 2.0", support: "soon", permissions: [] },
+  { id: "google_drive", name: "Google Drive", icon: "folder", description: "Use videos from a folder in your Drive.", auth: "OAuth client", support: "per-automation", permissions: ["See and download your Drive files. Automations open only the folder you enter."] },
   { id: "google_calendar", name: "Google Calendar", icon: "calendar", description: "Read and create events.", auth: "OAuth 2.0", support: "soon", permissions: [] },
   { id: "dropbox", name: "Dropbox", icon: "folder", description: "Work with files in Dropbox. No official automation uses it yet.", auth: "OAuth 2.0", support: "soon", permissions: ["Read and write files in the app's folder"] },
   { id: "wordpress", name: "WordPress", icon: "pen", description: "Create posts and drafts.", auth: "Application password", support: "soon", permissions: [] },

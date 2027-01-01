@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { messageOf, RequestError, saveBlob, send } from "@/lib/client";
 import { currentZone, describeCron, minutesPerMonth, scheduleProblem, SCHEDULE_LABELS, toCron, WEEKDAYS, type Schedule, type ScheduleName } from "@/lib/schedule";
@@ -21,13 +21,14 @@ type Where = "github" | "docker";
 const never = () => () => {};
 
 export function DeployForm({ template: t, fields, signedIn, githubReady, connections, logins = {}, existing }: DeployFormProps) {
-  const router = useRouter(), github = connections.github;
+  const router = useRouter(), path = usePathname(), github = connections.github;
   const zone = useSyncExternalStore(never, () => currentZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), () => "UTC");
   const start = useMemo(() => {
     // Logging in is easier than making a key, so it is chosen first wherever it is possible
     if (!existing) return { ...defaults(fields), ...Object.fromEntries(fields.filter((f) => f.type === "oauth").map((f) => [f.key, Boolean(logins[f.integration!])])) };
     const file = (f: Field) => { const v = existing.values[f.key]; return f.type === "file" && v ? { name: String(v).replace(/^files\//, "") } : v; };
-    return { ...defaults(fields), ...Object.fromEntries(fields.filter((f) => f.key in existing.values).map((f) => [f.key, file(f)])) };
+    // A login that a newer version added is also chosen first
+    return { ...defaults(fields), ...Object.fromEntries(fields.filter((f) => f.type === "oauth").map((f) => [f.key, Boolean(logins[f.integration!])])), ...Object.fromEntries(fields.filter((f) => f.key in existing.values).map((f) => [f.key, file(f)])) };
   }, [existing, fields, logins]);
   const [picked, setValues] = useState<Record<string, unknown>>(start), [secrets, setSecrets] = useState<Record<string, SecretInput>>(() => (existing ? {} : Object.fromEntries(fields.filter((f) => isSecret(f) && logins[f.integration ?? ""]?.account).map((f) => [f.key, { saved: true as const }]))));
   const [name, setName] = useState(existing?.name ?? t.name), [where, setWhere] = useState<Where>("github");
@@ -41,13 +42,12 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
   // A login works only for runs on GitHub that we deploy ourselves
   const values = useMemo(() => ({ ...picked, ...Object.fromEntries(fields.filter((f) => f.type === "oauth" && (download || !logins[f.integration!])).map((f) => [f.key, false])) }), [picked, download, fields, logins]);
   const [ready, setReady] = useState<string[] | null>(null);
-  const draft = `draft:${t.id}`;
+  const draft = `draft:${existing ? path : t.id}`;
 
-  // Connecting GitHub leaves this page. Settings (never secrets or files) are kept in this tab meanwhile.
+  // Connecting an account leaves this page. Settings (never secrets or files) are kept in this tab meanwhile.
   useEffect(() => {
-    if (existing) return;
     try { const saved = JSON.parse(sessionStorage.getItem(draft) ?? "null"); if (saved) { setValues((v) => ({ ...v, ...saved.values })); setName(saved.name); setSchedule(saved.schedule); } sessionStorage.removeItem(draft); } catch { /* storage can be off */ }
-  }, [draft, existing]);
+  }, [draft]);
   const keepDraft = () => { try { sessionStorage.setItem(draft, JSON.stringify({ name, schedule, values: Object.fromEntries(fields.filter((f) => !isSecret(f) && f.type !== "file").map((f) => [f.key, values[f.key]])) })); } catch { /* storage can be off */ } };
 
   // The edition without a server can reload when it is updated, so it always keeps the draft in this tab
@@ -123,7 +123,7 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
         {where === "github" && <Row id="f-name" label="Name" error={errors.name}>{(p) => <input {...p} className="input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Row>}
         {fields.filter((f) => isVisible(f, fields, values)).map((f) => download && isSecret(f)
           ? <div key={f.key}><p className="font-semibold">{f.label}</p><p className="text-soft">{manual ? "You add this in your repository's secrets on GitHub." : "You add this on your server, in the .env file."} It is never sent to us.</p></div>
-          : <ConfigField key={f.key} field={f} value={values[f.key]} secret={secrets[f.key]} error={errors[f.key]} stored={existing?.secretKeys.includes(f.key) ?? false} connected={connections[f.integration ?? ""]} login={logins[f.integration ?? ""]} onLeave={() => { if (!existing) keepDraft(); }} onValue={(v) => set(f.key, v)}
+          : <ConfigField key={f.key} field={f} value={values[f.key]} secret={secrets[f.key]} error={errors[f.key]} stored={existing?.secretKeys.includes(f.key) ?? false} connected={connections[f.integration ?? ""]} login={logins[f.integration ?? ""]} onLeave={keepDraft} onValue={(v) => set(f.key, v)}
               onSecret={(v) => { setSecrets(({ [f.key]: _, ...rest }) => (v ? { ...rest, [f.key]: v } : rest)); setErrors(({ [f.key]: _, ...rest }) => rest); }} onError={(m) => setErrors((e) => ({ ...e, [f.key]: m }))} />)}
         {t.costNotes && <Notice tone="warn">{t.costNotes}</Notice>}
       </section>

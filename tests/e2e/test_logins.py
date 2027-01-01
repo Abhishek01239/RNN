@@ -6,7 +6,7 @@ import pytest
 from conftest import SITE
 from test_deploy import connect, wait_status
 
-NAMES = {"google_sheets": "Google Sheets", "youtube": "YouTube", "twitch": "Twitch", "pinterest": "Pinterest", "slack": "Slack", "discord": "Discord", "notion": "Notion", "airtable": "Airtable", "dropbox": "Dropbox"}
+NAMES = {"google_sheets": "Google Sheets", "google_drive": "Google Drive", "youtube": "YouTube", "twitch": "Twitch", "pinterest": "Pinterest", "slack": "Slack", "discord": "Discord", "notion": "Notion", "airtable": "Airtable", "dropbox": "Dropbox"}
 LABELS = {"twitch": "asha_plays", "pinterest": "pinner", "slack": "Acme, #alerts", "discord": "Alerts", "notion": "My workspace"}
 
 
@@ -146,6 +146,34 @@ def test_twitch_clips_reach_youtube_with_two_logins(page, account, servers):
     repo = servers("repo", repo="octo-user/my-clips")
     assert repo["secrets"] == {} and sum("/assets/" in f for f in repo["files"]) == 8
     assert any("timeout-minutes: 150" in v for f, v in repo["files"].items() if f.endswith(".yml"))
+
+    # An automation from before Google Drive was possible is switched over in its settings
+    servers("sql", sql="update automation_configurations set values = values - 'source' - 'use_drive_login' where automation_id in (select id from user_automations where template_id = 'twitch-clips-to-youtube')")
+    page.goto(page.url.split("?")[0].rstrip("/") + "/settings")
+    assert page.get_by_label("Where the clips come from").input_value() == "twitch"
+    page.get_by_label("Where the clips come from").select_option("drive")
+    assert page.get_by_label("Google Drive refresh token").count() == 0 and page.get_by_label("Twitch channels", exact=True).count() == 0
+    page.screenshot(path="/tmp/drive-form.png", full_page=True)
+    settings = page.url
+    page.get_by_role("link", name="Connect Google Drive").click()
+    page.get_by_text("Nothing in your Drive is changed").wait_for()
+    assert page.url.split("?")[0] == settings and page.get_by_label("Where the clips come from").input_value() == "drive"  # unsaved choices survive the login
+    page.get_by_label("Link to your Google Drive folder").fill("https://drive.google.com/drive/folders/myClipsFolder1?usp=drive_link")
+    page.get_by_label("Streamer's Twitch name").fill("asha plays")
+    page.get_by_label("Shorts per day").fill("2")
+    page.get_by_role("button", name="Save and redeploy").click()
+    page.get_by_text("Use the name from the Twitch address").first.wait_for()
+    page.get_by_label("Streamer's Twitch name").fill("asha_plays")
+    page.get_by_label("Run it once").check()
+    page.get_by_role("button", name="Save and redeploy").click()
+    page.wait_for_url(lambda u: not u.endswith("/settings"))
+    for _ in range(150):
+        ups = servers("logins")["uploads"]
+        if len(ups) == 2 and ups[1].get("bytes"):
+            break
+        page.wait_for_timeout(1000)
+    assert ups[1]["snippet"]["title"] == "Best save | asha_plays #shorts"
+    assert servers("repo", repo="octo-user/my-clips")["secrets"] == {}
 
 
 def test_channel_logins_become_ordinary_secrets(page, account, servers):

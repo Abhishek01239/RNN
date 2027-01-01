@@ -1,8 +1,8 @@
 {
   "id": "twitch-clips-to-youtube",
   "name": "Twitch Clips to YouTube Shorts",
-  "summary": "Turn the best Twitch clips into Shorts and upload them every day.",
-  "description": "Picks the best new clips of the channels and games you choose, finds the best moment, edits it with facecam, captions, zooms and a headline, uploads it to your YouTube channel, and learns from how your Shorts perform.",
+  "summary": "Turn clips from Twitch or a Google Drive folder into Shorts and upload them every day.",
+  "description": "Takes the best new clips of your Twitch channels, or videos from your Google Drive folder, finds the best moment, edits it with facecam, captions, zooms and a headline, uploads it to your YouTube channel, and learns from how your Shorts perform.",
   "category": "youtube",
   "tags": [
     "twitch",
@@ -11,15 +11,15 @@
     "clips",
     "gaming"
   ],
-  "version": "2.1.0",
-  "updated": "2026-12-31",
+  "version": "2.2.0",
+  "updated": "2027-01-01",
   "difficulty": "beginner",
   "license": "MIT",
   "author": "Official",
   "flow": [
     {
       "icon": "scissors",
-      "label": "Best Twitch clips"
+      "label": "Twitch or Drive clips"
     },
     {
       "icon": "youtube",
@@ -41,28 +41,30 @@
   ],
   "how_it_works": [
     "Twitch lists the clips made since you deployed. The most watched ones come first. Older clips are used only if you choose that.",
-    "Twitch's official download gives the video, if you own the channel or are its Editor.",
+    "Twitch's official download gives the video, if you own the channel or are its Editor. From Google Drive, each file in your folder is used once, oldest first.",
     "Speech is turned into text, and AI can score the clip if you turn that on.",
     "ffmpeg makes a 1080 x 1920 Short with even sound at -14 LUFS.",
     "YouTube publishes the videos with hours between them.",
     "After three days, views, share watched and new subscribers become a score for the editing that was used."
   ],
   "prerequisites": [
-    "A Twitch account that owns the channel, or that the streamer added as an Editor.",
+    "A Twitch account that owns the channel or is its Editor, or a Google Drive folder with clips you may use.",
     "A YouTube channel to log in with.",
-    "Clips on the Twitch channel. This automation uses existing clips and does not record streams."
+    "Existing clips. This automation does not record streams."
   ],
   "integrations": {
     "required": [
-      "twitch",
       "youtube"
     ],
     "optional": [
+      "twitch",
+      "google_drive",
       "openai_compatible"
     ]
   },
   "permissions": [
     "Twitch: manage clips on your channel and on channels where you are an Editor. It only lists and downloads.",
+    "Google Drive, if you use it: see and download files (drive.readonly). It opens only the folder you enter and the folders in it.",
     "YouTube: upload videos (youtube.upload) and read your channel's analytics (yt-analytics.readonly)"
   ],
   "triggers": {
@@ -80,6 +82,7 @@
   "shared": [
     "runtime",
     "twitch",
+    "drive",
     "video",
     "moments",
     "learning",
@@ -102,6 +105,14 @@
     {
       "problem": "Twitch did not allow these downloads",
       "fix": "Twitch gives files only to the channel's owner and its Editors. Ask the streamer to add you under Roles in their Creator Dashboard, or use your own channel."
+    },
+    {
+      "problem": "Google Drive has no such folder",
+      "fix": "Log in with the Google account that can open the folder, and copy the link of the folder, not of a file."
+    },
+    {
+      "problem": "The Google Drive API is switched off",
+      "fix": "The owner of the Google Cloud project must enable the Google Drive API there. Then run the automation again."
     },
     {
       "problem": "Twitch has no game with this name",
@@ -129,6 +140,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.2.0",
+      "date": "2027-01-01",
+      "notes": "Clips can also come from a Google Drive folder."
+    },
     {
       "version": "2.1.0",
       "date": "2026-12-31",

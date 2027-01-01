@@ -69,6 +69,12 @@ export async function startLogins(port) {
       if (path === "/helix/clips") return answer(200, { data: [{ id: "Clip1", url: "https://clips.twitch.tv/Clip1", broadcaster_id: "77", broadcaster_name: "Asha", game_id: "g1", title: "What a save", view_count: 12, duration: 8, created_at: "2026-12-30T10:00:00Z" }], pagination: {} });
       return q.get("editor_id") === "77" ? answer(200, { data: [{ clip_id: "Clip1", landscape_download_url: `${s.url}/files/clip.mp4` }] }) : answer(403, {});
     }
+    if (host === "www.googleapis.com" && path.startsWith("/drive/v3/files")) {
+      if (s.live.get(token) !== "oauth2.googleapis.com") return answer(401, {});
+      if (path === "/drive/v3/files") return answer(200, { files: [{ id: "drive-clip", name: "Best save.mp4", mimeType: "video/mp4", size: "1000", createdTime: "2026-12-30T10:00:00Z", videoMediaMetadata: { durationMillis: "8000" } }] });
+      if (path.endsWith("/myClipsFolder1")) return answer(200, { mimeType: "application/vnd.google-apps.folder" });
+      res.writeHead(302, { Location: `${s.url}/files/clip.mp4` }); return res.end();
+    }
     if (path.startsWith("/upload/youtube")) {
       if (s.live.get(token) !== "oauth2.googleapis.com") return answer(401, {});
       s.uploads.push(JSON.parse(text)); res.writeHead(200, { Location: `${s.url}/files/upload-session` }); return res.end("{}");

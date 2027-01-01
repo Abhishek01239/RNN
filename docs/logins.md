@@ -8,7 +8,7 @@ After adding keys to the hosting settings, redeploy. `/admin` shows which logins
 
 | Service | Where to register | Keys | Permissions to add |
 | --- | --- | --- | --- |
-| Google Sheets, YouTube | console.cloud.google.com | `GOOGLE_*` | `spreadsheets`, `youtube.upload`, `yt-analytics.readonly`, `openid`, `email`. Enable the Google Sheets API, the YouTube Data API v3 and the YouTube Analytics API. |
+| Google Sheets, Drive, YouTube | console.cloud.google.com | `GOOGLE_*` | `spreadsheets`, `youtube.upload`, `yt-analytics.readonly`, `openid`, `email`. Drive asks for `drive.readonly`. Enable the Google Sheets API, the Google Drive API, the YouTube Data API v3 and the YouTube Analytics API. |
 | Twitch | dev.twitch.tv/console | `TWITCH_*` | None in advance. Client type Confidential. |
 | Slack | api.slack.com/apps | `SLACK_*` | `incoming-webhook`. Turn on Incoming Webhooks and public distribution. |
 | Discord | discord.com/developers | `DISCORD_*` | None in advance |
@@ -30,6 +30,7 @@ Slack and Discord logins return a lasting webhook address instead. It is deploye
 
 - A Google project in **Testing** ends every login after seven days. Publish it.
 - `spreadsheets` and `youtube.upload` are sensitive permissions: until Google has verified the app, people see a warning and at most 100 of them can connect.
+- `drive.readonly` is a restricted permission. Before a public launch Google can ask for a yearly security assessment, and it allows only some kinds of apps. The narrower way is `drive.file` with the Google Picker, where people choose each file.
 - YouTube keeps uploads private until the project passes its API audit, and one project can upload 100 videos per day for all users together.
 - Pinterest apps start with trial access: pins are visible only to their creator.
 - If the site's address changes, deployed automations with a login must be redeployed.

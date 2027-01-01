@@ -50,6 +50,7 @@ const google = (scope: string, ...extra: string[]): LoginApp => ({
 
 export const loginApps: Record<string, LoginApp> = {
   google_sheets: google("https://www.googleapis.com/auth/spreadsheets"),
+  google_drive: google("https://www.googleapis.com/auth/drive.readonly"),
   youtube: google("https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/yt-analytics.readonly"),
   twitch: {
     keys: "TWITCH", authorize: "https://id.twitch.tv/oauth2/authorize", token: "https://id.twitch.tv/oauth2/token", scopes: ["channel:manage:clips", "editor:manage:clips"], needed: ["channel:manage:clips", "editor:manage:clips"],

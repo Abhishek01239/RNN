@@ -1,6 +1,6 @@
 # Twitch Clips to YouTube Shorts
 
-Picks the best new clips of the channels and games you choose, finds the best moment, edits it with facecam, captions, zooms and a headline, uploads it to your YouTube channel, and learns from how your Shorts perform.
+Takes the best new clips of your Twitch channels, or videos from your Google Drive folder, finds the best moment, edits it with facecam, captions, zooms and a headline, uploads it to your YouTube channel, and learns from how your Shorts perform.
 
 ## What it does
 
@@ -15,7 +15,7 @@ Picks the best new clips of the channels and games you choose, finds the best mo
 ## How it works
 
 1. Twitch lists the clips made since you deployed. The most watched ones come first. Older clips are used only if you choose that.
-2. Twitch's official download gives the video, if you own the channel or are its Editor.
+2. Twitch's official download gives the video, if you own the channel or are its Editor. From Google Drive, each file in your folder is used once, oldest first.
 3. Speech is turned into text, and AI can score the clip if you turn that on.
 4. ffmpeg makes a 1080 x 1920 Short with even sound at -14 LUFS.
 5. YouTube publishes the videos with hours between them.
@@ -23,18 +23,26 @@ Picks the best new clips of the channels and games you choose, finds the best mo
 
 ## Before you start
 
-- A Twitch account that owns the channel, or that the streamer added as an Editor.
+- A Twitch account that owns the channel or is its Editor, or a Google Drive folder with clips you may use.
 - A YouTube channel to log in with.
-- Clips on the Twitch channel. This automation uses existing clips and does not record streams.
+- Existing clips. This automation does not record streams.
 
 ## Settings
 
 | Key | Setting | Type | Required |
 | --- | --- | --- | --- |
+| `source` | Where the clips come from | select | Yes |
 | `use_twitch_login` | Twitch account | oauth | No |
 | `twitch_client_id` | Twitch client ID | secret | Yes, if shown |
 | `twitch_client_secret` | Twitch client secret | secret | Yes, if shown |
 | `twitch_refresh_token` | Twitch refresh token | secret | Yes, if shown |
+| `use_drive_login` | Google Drive account | oauth | No |
+| `drive_client_id` | Google OAuth client ID for Drive | secret | Yes, if shown |
+| `drive_client_secret` | Google OAuth client secret for Drive | secret | Yes, if shown |
+| `drive_refresh_token` | Google Drive refresh token | secret | Yes, if shown |
+| `drive_folder` | Link to your Google Drive folder | text | Yes, if shown |
+| `credit` | Streamer's Twitch name | text | Yes, if shown |
+| `clip_game` | Game | text | No |
 | `use_login` | YouTube account | oauth | No |
 | `youtube_client_id` | Google OAuth client ID | secret | Yes, if shown |
 | `youtube_client_secret` | Google OAuth client secret | secret | Yes, if shown |
@@ -63,7 +71,7 @@ Picks the best new clips of the channels and games you choose, finds the best mo
 | `made_for_kids` | These videos are made for kids | checkbox | No |
 | `have_permission` | I own these clips or have the streamer's permission to upload them | checkbox | Yes |
 
-Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_TWITCH_CLIENT_ID`, `SECRET_TWITCH_CLIENT_SECRET`, `SECRET_TWITCH_REFRESH_TOKEN`, `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`, `SECRET_AI_API_KEY`.
+Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_TWITCH_CLIENT_ID`, `SECRET_TWITCH_CLIENT_SECRET`, `SECRET_TWITCH_REFRESH_TOKEN`, `SECRET_DRIVE_CLIENT_ID`, `SECRET_DRIVE_CLIENT_SECRET`, `SECRET_DRIVE_REFRESH_TOKEN`, `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`, `SECRET_AI_API_KEY`.
 
 ## Run it yourself
 
@@ -77,6 +85,7 @@ Fill in `config.json` first and set the environment variables above.
 ## Permissions
 
 - Twitch: manage clips on your channel and on channels where you are an Editor. It only lists and downloads.
+- Google Drive, if you use it: see and download files (drive.readonly). It opens only the folder you enter and the folders in it.
 - YouTube: upload videos (youtube.upload) and read your channel's analytics (yt-analytics.readonly)
 
 ## Security
@@ -93,6 +102,14 @@ Plan about 5 minutes of GitHub time per Short, and 20 or more for a long video. 
 **Twitch did not allow these downloads**
 
 Twitch gives files only to the channel's owner and its Editors. Ask the streamer to add you under Roles in their Creator Dashboard, or use your own channel.
+
+**Google Drive has no such folder**
+
+Log in with the Google account that can open the folder, and copy the link of the folder, not of a file.
+
+**The Google Drive API is switched off**
+
+The owner of the Google Cloud project must enable the Google Drive API there. Then run the automation again.
 
 **Twitch has no game with this name**
 
@@ -120,6 +137,7 @@ YouTube locks uploads from unverified API projects as private. Request an API au
 
 ## Versions
 
+- 2.2.0 (2027-01-01): Clips can also come from a Google Drive folder.
 - 2.1.0 (2026-12-31): Uses only clips made after you deploy, unless you choose older ones. Deploying uploads nothing by itself.
 - 2.0.0 (2026-12-31): Facecam layout, best-moment finder, captions without a key, zooms, long videos of 20 to 40 minutes, and learning from YouTube Analytics.
 - 1.0.0 (2026-12-31): First release.
