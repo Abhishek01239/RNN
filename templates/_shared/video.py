@@ -54,7 +54,7 @@ def probe(path: Path) -> dict[str, Any]:
     text = ffmpeg("-i", path, check=False).stderr.decode(errors="replace")
     length, size, fps = re.search(r"Duration: (\d+):(\d+):([\d.]+)", text), re.search(r"Video:.*?, (\d{2,5})x(\d{2,5})", text), re.search(r"([\d.]+) fps", text)
     if not length or not size:
-        raise AutomationError("Twitch sent a file that is not a video")
+        raise AutomationError("A downloaded file is not a video")
     return {"seconds": int(length[1]) * 3600 + int(length[2]) * 60 + float(length[3]), "width": int(size[1]), "height": int(size[2]),
             "fps": float(fps[1]) if fps else 30.0, "sound": "Audio:" in text}
 
@@ -193,7 +193,7 @@ def _wrap(text: str, font: Path, size: int, most: int) -> tuple[list[str], int]:
         size -= 6
 
 
-def _titles(folder: Path, title: str, streamer: str, layout: str, font: str) -> str:
+def _titles(folder: Path, title: str, streamer: str, layout: str, font: str, seconds: float = 0) -> str:
     """The headline in white and yellow, and twitch.tv/name below it. Text goes through files, so it can never become a filter."""
     name, _, size, gap, _ = FONTS[font]
     lines: list[str] = []
@@ -207,7 +207,7 @@ def _titles(folder: Path, title: str, streamer: str, layout: str, font: str) -> 
     for i, line in enumerate(lines):
         (folder / f"line{i}.txt").write_text(line, "utf-8")
         out += (f",drawtext=fontfile='{ASSETS / name}':textfile='{folder / f'line{i}.txt'}':expansion=none:fontsize={size}:fontcolor={['white', '0xFFD60A'][i % 2]}:borderw={max(4, size // 14)}"
-                f":bordercolor=black:shadowx={max(3, size // 16)}:shadowy={max(3, size // 16)}:shadowcolor=black@0.6:x=(w-text_w)/2:y={top + i * (size + gap)}")
+                f":bordercolor=black:shadowx={max(3, size // 16)}:shadowy={max(3, size // 16)}:shadowcolor=black@0.6:x=(w-text_w)/2:y={top + i * (size + gap)}" + (f":enable='lt(t,{seconds:.2f})'" if seconds else ""))
     if streamer:
         (folder / "credit.txt").write_text(f"twitch.tv/{streamer}", "utf-8")
         out += (f",drawtext=fontfile='{ASSETS / 'Anton-Regular.ttf'}':textfile='{folder / 'credit.txt'}':expansion=none:fontsize={36 if layout == 'split' else 44}:fontcolor=white@0.92:borderw=3"
@@ -283,6 +283,22 @@ def make_short(clip: Path, out: Path, info: dict[str, Any], *, start: float, raw
     ffmpeg(*source, "-filter_complex", f"{picture};{sound}", "-map", "[v]", "-map", "[s]", "-t", f"{length:.3f}", "-c:v", "libx264", "-preset", "slow", "-crf", 17, "-profile:v", "high",
            "-tune", "film", "-g", fps * 2, "-bf", 2, "-maxrate", "16M", "-bufsize", "32M", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
            "-c:a", "aac", "-b:a", "192k", "-ar", 48000, "-ac", 2, "-movflags", "+faststart", out)
+    return out
+
+
+def make_story(scenes: list[tuple[Path, float]], voice: Path, out: Path, *, words: list[Word], title: str, title_seconds: float, headline_font: str, caption_font: str) -> Path:
+    """Stock clips cut to the narration, with captions and a headline. scenes: file and seconds."""
+    parts, length = [], sum(s for _, s in scenes)
+    for i, (clip, seconds) in enumerate(scenes):
+        part = out.parent / f"scene{i}.mp4"
+        ffmpeg("-stream_loop", -1, "-i", clip, "-t", f"{seconds:.3f}", "-an", "-vf", "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,setsar=1,fps=30,format=yuv420p",
+               "-c:v", "libx264", "-preset", "veryfast", "-crf", 14, "-video_track_timescale", 90000, part)
+        parts.append(part)
+    listing = out.with_suffix(".txt")
+    listing.write_text("".join(f"file '{p.resolve()}'\n" for p in parts), "utf-8")
+    picture = f"[0:v]setpts=PTS-STARTPTS,eq=brightness=-0.03:saturation=1.08{_captions(out.parent, words, length, caption_font)}{_titles(out.parent, title, '', 'top', headline_font, title_seconds)},format=yuv420p[v]"
+    ffmpeg("-f", "concat", "-safe", 0, "-i", listing, "-i", voice, "-filter_complex", f"{picture};[1:a]highpass=f=70,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[s]", "-map", "[v]", "-map", "[s]", "-t", f"{length:.3f}",
+           "-c:v", "libx264", "-preset", "medium", "-crf", 19, "-profile:v", "high", "-g", 60, "-maxrate", "12M", "-bufsize", "24M", "-c:a", "aac", "-b:a", "192k", "-ar", 48000, "-ac", 2, "-movflags", "+faststart", out)
     return out
 
 

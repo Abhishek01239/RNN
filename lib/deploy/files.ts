@@ -28,6 +28,7 @@ const q = (s: string) => JSON.stringify(s).replaceAll("${{", "$ {{"); // a name 
 export const ACTIONS = {
   checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7",
   python: "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7",
+  cache: "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6",
   upload: "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7",
 };
 
@@ -52,6 +53,7 @@ export function workflowYaml(t: Template, target: Target, dir: string, secretKey
     `      - uses: ${ACTIONS.checkout}`, ...(meta.persist_state ? [] : ["        with:", "          persist-credentials: false"]),
     `      - uses: ${ACTIONS.python}`, "        with:", `          python-version: "${meta.runtime.version}"`,
     "          cache: pip", `          cache-dependency-path: ${dir}/requirements.txt`,
+    ...(meta.models ? [`      - uses: ${ACTIONS.cache}`, "        with:", `          path: ${dir}/models`, `          key: models-${meta.models}`] : []),
     "      - name: Install", "        run: pip install --disable-pip-version-check -q -r requirements.txt",
     "      - name: Run", "        run: python main.py", ...(env.length ? ["        env:", ...env] : []),
   ];

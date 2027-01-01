@@ -70,6 +70,14 @@ def secret(key: str, required: bool = True) -> str:
     return value
 
 
+def run_identity() -> tuple[str, str]:
+    """The site that deployed this automation, and GitHub's signed statement about this run, made out to that site."""
+    ask, proof, site = (os.environ.get(k, "") for k in ("ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "LOGIN_URL"))
+    if not (ask and proof and site):
+        raise AutomationError("Account login works only in an automation deployed to GitHub Actions. Redeploy it, or use your own key.")
+    return site, request("GET", ask, params={"audience": site}, headers={"Authorization": f"Bearer {proof}"}, what="GitHub identity").json()["value"]
+
+
 def login_token(setting: str = "use_login") -> str:
     """A short-lived token for the account the owner logged in to, or "" when they use their own key.
 
@@ -78,10 +86,7 @@ def login_token(setting: str = "use_login") -> str:
     """
     if not config().get(setting):
         return ""
-    ask, proof, site = (os.environ.get(k, "") for k in ("ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "LOGIN_URL"))
-    if not (ask and proof and site):
-        raise AutomationError("Account login works only in an automation deployed to GitHub Actions. Redeploy it, or use your own key.")
-    signed = request("GET", ask, params={"audience": site}, headers={"Authorization": f"Bearer {proof}"}, what="GitHub identity").json()["value"]
+    site, signed = run_identity()
     template = json.loads((BASE / "automation.json").read_text("utf-8"))
     res = request("GET", f"{site}/api/connections/token", params={"service": template["logins"][setting]}, headers={"Authorization": f"Bearer {signed}"},
                   ok=(401, 403, 409, 429, 503), what="The account login")

@@ -55,7 +55,7 @@ export interface CatalogEntry extends Template { stats: Stats; addedAt: string }
 export interface Catalog { templates: CatalogEntry[]; categories: Category[] }
 
 const none: Stats = { deployments: 0, favorites: 0, rating: null, ratings: 0 };
-const FEATURED = new Set(["uptime-monitor", "content-distribution", "excel-to-csv", "email-to-google-sheets", "csv-database-import", "document-summarizer"]);
+const FEATURED = new Set(["topic-to-youtube-short", "uptime-monitor", "content-distribution", "excel-to-csv", "email-to-google-sheets", "csv-database-import", "document-summarizer"]);
 interface Row { id: string; source: "official" | "community"; category_id: string; name: string; summary: string; status: string; featured: boolean; current_version: string; author_name: string | null; created_at: string }
 
 // Pages and API routes are bundled apart, so the shared copy lives on globalThis: an admin's change must reach both.

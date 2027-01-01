@@ -19,6 +19,8 @@ export const env = {
     const service = read("SUPABASE_SERVICE_ROLE_KEY");
     return read("ENCRYPTION_KEY") || (service ? Buffer.from(hkdfSync("sha256", service, "", "credential-encryption-v1", 32)).toString("base64") : "");
   },
+  /** One free key for the stock videos of every deployed automation. */
+  get pexelsKey() { return read("PEXELS_API_KEY"); },
   /** Overridden only by the tests, which run a stand-in for GitHub. */
   get githubApi() { return read("GITHUB_API_URL") || "https://api.github.com"; },
   get githubOidc() { return read("GITHUB_OIDC_URL") || "https://token.actions.githubusercontent.com"; },

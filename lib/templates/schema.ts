@@ -3,7 +3,7 @@ import { z } from "zod";
 /** The contract for a template: metadata.json and schema.json are checked against this. */
 export const FIELD_TYPES = ["text", "textarea", "number", "email", "secret", "select", "multiselect", "checkbox", "radio",
   "date", "time", "file", "credentials", "oauth"] as const;
-export const SHARED_MODULES = ["runtime", "notify", "llm", "sheets", "mailbox_tools", "youtube", "feeds", "twitch", "drive", "video", "moments", "learning"] as const;
+export const SHARED_MODULES = ["runtime", "notify", "llm", "sheets", "mailbox_tools", "youtube", "feeds", "twitch", "drive", "video", "moments", "learning", "writer", "voice", "stock", "wiki"] as const;
 export const ASSET_FOLDERS = ["shorts"] as const;
 export const SCHEDULES = ["manual", "15_minutes", "30_minutes", "hourly", "6_hours", "daily", "weekly", "custom"] as const;
 
@@ -71,6 +71,8 @@ export const metadataSchema = z.strictObject({
   shared: z.array(z.enum(SHARED_MODULES)),
   /** Folders of fonts and models in templates/_assets, deployed as assets/ */
   assets: z.array(z.enum(ASSET_FOLDERS)).optional(),
+  /** Large files in models/ are kept between runs. Change the name when the files change. */
+  models: id.optional(),
   persist_state: z.boolean(),
   outputs: z.enum(["none", "artifact"]),
   targets: z.array(z.enum(["github-actions", "docker", "local"])).min(1),

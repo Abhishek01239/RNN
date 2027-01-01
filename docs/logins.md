@@ -38,3 +38,7 @@ Slack and Discord logins return a lasting webhook address instead. It is deploye
 ## Adding a service
 
 Add an entry to `lib/connect/apps.ts` and one to `lib/integrations/catalog.ts`, then a stand-in to `tests/support/logins.mjs`.
+
+## Stock videos without a key
+
+`GET /api/stock` checks a run the same way, then searches Pexels with `PEXELS_API_KEY`. Pexels allows 200 searches an hour and 20,000 a month, so about 1,500 Shorts a month for all users together. It raises the limit for free when you show that videos are credited. Results are kept for a day.

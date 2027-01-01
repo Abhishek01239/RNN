@@ -24,7 +24,7 @@ export default async function Admin() {
   ]);
   const failed = deployments!.filter((d) => d.status === "failed"), codes = new Map<string, number>();
   failed.forEach((d) => codes.set(d.error_code ?? "unknown", (codes.get(d.error_code ?? "unknown") ?? 0) + 1));
-  const health: [string, boolean, string][] = [["Database", true, "Answers"], ["GitHub deployment", hasGitHub(), hasGitHub() ? "Keys are set" : "Add the GitHub and encryption keys"], ["Encryption key", Buffer.from(env.encryptionKey, "base64").length === 32, "Must be 32 bytes"], ["Secure address", env.appUrl.startsWith("https://"), env.appUrl], ["Official templates", official.length === templates!.filter((t) => t.source === "official").length, `${official.length} on disk, ${templates!.filter((t) => t.source === "official").length} in the database`]];
+  const health: [string, boolean, string][] = [["Database", true, "Answers"], ["GitHub deployment", hasGitHub(), hasGitHub() ? "Keys are set" : "Add the GitHub and encryption keys"], ["Encryption key", Buffer.from(env.encryptionKey, "base64").length === 32, "Must be 32 bytes"], ["Stock videos", Boolean(env.pexelsKey), env.pexelsKey ? "Key is set" : "Add PEXELS_API_KEY, free at pexels.com/api"], ["Secure address", env.appUrl.startsWith("https://"), env.appUrl], ["Official templates", official.length === templates!.filter((t) => t.source === "official").length, `${official.length} on disk, ${templates!.filter((t) => t.source === "official").length} in the database`]];
   const waiting = submissions!.filter((s) => s.status === "pending");
   return (
     <div className="wrap max-w-5xl py-10">

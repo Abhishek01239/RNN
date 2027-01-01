@@ -1,0 +1,131 @@
+{
+  "id": "topic-to-youtube-short",
+  "name": "Topic to YouTube Short",
+  "summary": "Choose a subject and get a finished Short with voice, video and captions every day.",
+  "description": "Picks a topic, writes a script from its Wikipedia article, checks the facts, speaks it, adds stock videos and captions, and uploads it to your YouTube channel. You need no AI key, no voice key and no camera.",
+  "category": "youtube",
+  "tags": [
+    "youtube",
+    "shorts",
+    "faceless",
+    "ai",
+    "voice"
+  ],
+  "version": "1.0.0",
+  "updated": "2027-01-01",
+  "difficulty": "beginner",
+  "license": "MIT",
+  "author": "Official",
+  "flow": [
+    {
+      "icon": "sparkles",
+      "label": "Topic and script"
+    },
+    {
+      "icon": "image",
+      "label": "Voice and video"
+    },
+    {
+      "icon": "youtube",
+      "label": "Upload to YouTube"
+    }
+  ],
+  "what_it_does": [
+    "Writes a new script every day about the subject you choose",
+    "Uses only facts from a Wikipedia article, and checks each line against it",
+    "Speaks with a natural voice",
+    "Adds upright stock videos, captions and a headline",
+    "Uploads the Short and keeps a copy of the file",
+    "Never uses the same topic twice"
+  ],
+  "how_it_works": [
+    "Wikipedia gives an article your channel has not used yet.",
+    "An open AI model writes the script on GitHub's computer. No AI account is needed.",
+    "The same model checks each line against the article. Lines without proof are changed or left out.",
+    "An open voice model speaks the script.",
+    "Pexels gives free stock videos that fit each line.",
+    "ffmpeg joins them into a 1080 x 1920 Short, and YouTube receives it."
+  ],
+  "prerequisites": [
+    "A YouTube channel to log in with."
+  ],
+  "integrations": {
+    "required": [
+      "youtube"
+    ],
+    "optional": [
+      "openai_compatible"
+    ]
+  },
+  "permissions": [
+    "YouTube: upload videos (youtube.upload) and read your channel's analytics (yt-analytics.readonly)"
+  ],
+  "triggers": {
+    "schedule": true,
+    "manual": true,
+    "event": null
+  },
+  "default_schedule": "daily",
+  "runtime": {
+    "language": "python",
+    "version": "3.13",
+    "estimated_minutes": 15,
+    "memory_mb": 6000
+  },
+  "shared": [
+    "runtime",
+    "writer",
+    "llm",
+    "wiki",
+    "voice",
+    "stock",
+    "video",
+    "learning",
+    "youtube"
+  ],
+  "assets": [
+    "shorts"
+  ],
+  "persist_state": true,
+  "outputs": "artifact",
+  "targets": [
+    "github-actions",
+    "docker",
+    "local"
+  ],
+  "cost_notes": "Everything it uses is free. One Short takes about 15 minutes of GitHub time, so one a day uses about 450 of the 2,000 free minutes of a private repository.",
+  "security_notes": [
+    "The fact check lowers mistakes but cannot rule them out. Watch each Short before you make it public.",
+    "YouTube does not pay for mass-produced or repetitive videos. Add your own ideas under Topics and Wishes."
+  ],
+  "troubleshooting": [
+    {
+      "problem": "The video stays private",
+      "fix": "YouTube locks uploads from unverified API projects as private. Until the site is approved, download the file from the run on GitHub and upload it yourself."
+    },
+    {
+      "problem": "The stock video search is not set up",
+      "fix": "The owner of this site must add a Pexels key. It is free."
+    },
+    {
+      "problem": "The free models could not be downloaded",
+      "fix": "The download servers were busy. Run it again later."
+    },
+    {
+      "problem": "Too little of this script could be proven",
+      "fix": "The article did not fit. The next run tries another topic."
+    },
+    {
+      "problem": "The login has ended",
+      "fix": "Open Integrations on the site and log in to YouTube again. You do not have to redeploy."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2027-01-01",
+      "notes": "First release."
+    }
+  ],
+  "models": "kokoro1-qwen35-4b"
+}

@@ -44,7 +44,7 @@ def test_search_and_filters(page):
     page.get_by_role("searchbox").fill("")
     page.get_by_label("Category").select_option("youtube")
     page.get_by_role("button", name="Apply").click()
-    assert page.get_by_text("3 automations").is_visible()
+    assert page.get_by_text("4 automations").is_visible()
     page.goto(f"{SITE}/explore?q=zzzz")
     assert page.get_by_text("Nothing matches").is_visible()
 

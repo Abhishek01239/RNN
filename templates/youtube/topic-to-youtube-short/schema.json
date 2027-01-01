@@ -1,0 +1,299 @@
+{
+  "fields": [
+    {
+      "key": "niche",
+      "type": "select",
+      "label": "What your channel is about",
+      "required": true,
+      "default": "space",
+      "options": [
+        {
+          "value": "space",
+          "label": "Space"
+        },
+        {
+          "value": "animals",
+          "label": "Animals"
+        },
+        {
+          "value": "history",
+          "label": "Strange history"
+        },
+        {
+          "value": "science",
+          "label": "Science"
+        },
+        {
+          "value": "ocean",
+          "label": "Deep ocean"
+        },
+        {
+          "value": "inventions",
+          "label": "Inventions"
+        },
+        {
+          "value": "body",
+          "label": "Human body"
+        },
+        {
+          "value": "custom",
+          "label": "My own subject"
+        }
+      ]
+    },
+    {
+      "key": "custom_niche",
+      "type": "text",
+      "label": "Your own subject",
+      "help": "Two or three words that Wikipedia has articles about, such as volcanoes or ancient Egypt.",
+      "required": true,
+      "placeholder": "ancient Egypt",
+      "max_length": 80,
+      "show_if": {
+        "key": "niche",
+        "equals": [
+          "custom"
+        ]
+      }
+    },
+    {
+      "key": "topics",
+      "type": "textarea",
+      "label": "Topics to make first",
+      "help": "One per line, such as Taj Mahal. Leave empty and topics are chosen for you.",
+      "placeholder": "Taj Mahal\nKohinoor"
+    },
+    {
+      "key": "use_login",
+      "type": "oauth",
+      "label": "YouTube account",
+      "help": "The Shorts go to the channel you choose when you log in. Also tick the analytics permission, so the automation can learn.",
+      "integration": "youtube"
+    },
+    {
+      "key": "youtube_client_id",
+      "type": "secret",
+      "label": "Google OAuth client ID",
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "youtube_client_secret",
+      "type": "secret",
+      "label": "Google OAuth client secret",
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "youtube_refresh_token",
+      "type": "secret",
+      "label": "YouTube refresh token",
+      "help": "From your own Google Cloud project, with the scopes youtube.upload and yt-analytics.readonly.",
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "pexels_api_key",
+      "type": "secret",
+      "label": "Pexels API key",
+      "help": "Free at pexels.com/api. With a YouTube login you do not need it.",
+      "required": true,
+      "show_if": {
+        "key": "use_login",
+        "equals": [
+          false
+        ]
+      }
+    },
+    {
+      "key": "shorts_per_day",
+      "type": "number",
+      "label": "Shorts per day",
+      "help": "One good Short a day works better than many. YouTube does not pay for mass-produced videos.",
+      "required": true,
+      "default": 1,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "key": "length",
+      "type": "select",
+      "label": "Length",
+      "default": "45",
+      "options": [
+        {
+          "value": "30",
+          "label": "About 30 seconds"
+        },
+        {
+          "value": "45",
+          "label": "About 45 seconds"
+        },
+        {
+          "value": "60",
+          "label": "About a minute"
+        }
+      ]
+    },
+    {
+      "key": "voice",
+      "type": "select",
+      "label": "Voice",
+      "default": "af_heart",
+      "options": [
+        {
+          "value": "af_heart",
+          "label": "Woman, American, warm"
+        },
+        {
+          "value": "af_bella",
+          "label": "Woman, American, lively"
+        },
+        {
+          "value": "bf_emma",
+          "label": "Woman, British"
+        },
+        {
+          "value": "am_michael",
+          "label": "Man, American"
+        },
+        {
+          "value": "am_fenrir",
+          "label": "Man, American, deep"
+        },
+        {
+          "value": "bm_george",
+          "label": "Man, British"
+        }
+      ]
+    },
+    {
+      "key": "captions",
+      "type": "checkbox",
+      "label": "Add captions",
+      "default": true
+    },
+    {
+      "key": "style",
+      "type": "textarea",
+      "label": "Wishes for the script",
+      "help": "For example: funny, for teenagers, or calm and serious.",
+      "max_length": 500
+    },
+    {
+      "key": "learn",
+      "type": "checkbox",
+      "label": "Learn from my YouTube results",
+      "help": "Tries different openings and fonts, then uses more of what people watch longest. It learns from public Shorts after three days.",
+      "default": true
+    },
+    {
+      "key": "use_ai",
+      "type": "checkbox",
+      "label": "Use my own AI key for better scripts",
+      "help": "Not needed. Without it, a free AI model writes the script on GitHub's computer.",
+      "default": false
+    },
+    {
+      "key": "ai_base_url",
+      "type": "text",
+      "label": "AI provider address",
+      "help": "Any OpenAI-compatible API works, including Gemini, Groq, OpenRouter and OpenAI.",
+      "required": true,
+      "default": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "pattern": "^https?://.+",
+      "pattern_help": "Start with https://",
+      "show_if": {
+        "key": "use_ai",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ai_model",
+      "type": "text",
+      "label": "AI model",
+      "help": "The exact model name from your provider's model list.",
+      "required": true,
+      "placeholder": "Copy it from your provider",
+      "show_if": {
+        "key": "use_ai",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ai_api_key",
+      "type": "credentials",
+      "label": "AI API key",
+      "help": "Create this in your AI provider's console.",
+      "required": true,
+      "integration": "openai_compatible",
+      "show_if": {
+        "key": "use_ai",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "visibility",
+      "type": "select",
+      "label": "Visibility",
+      "help": "With Private, you watch each Short first and make it public yourself on YouTube.",
+      "default": "private",
+      "options": [
+        {
+          "value": "private",
+          "label": "Private"
+        },
+        {
+          "value": "unlisted",
+          "label": "Unlisted"
+        },
+        {
+          "value": "public",
+          "label": "Public"
+        }
+      ]
+    },
+    {
+      "key": "hours_between",
+      "type": "number",
+      "label": "Hours between videos",
+      "help": "The first goes out at once and YouTube publishes the others on time.",
+      "default": 2,
+      "min": 1,
+      "max": 12,
+      "show_if": {
+        "key": "visibility",
+        "equals": [
+          "public"
+        ]
+      }
+    },
+    {
+      "key": "made_for_kids",
+      "type": "checkbox",
+      "label": "These videos are made for kids",
+      "default": false
+    }
+  ]
+}
