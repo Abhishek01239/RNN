@@ -32,7 +32,7 @@ Uploads one video from a direct link with its title, description and tags. Each 
 | `description` | Description | textarea | No |
 | `tags` | Tags | textarea | No |
 | `privacy` | Visibility | select | No |
-| `made_for_kids` | This video is made for kids | checkbox | No |
+| `made_for_kids` | My channel is for small children | checkbox | No |
 
 Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`.
 

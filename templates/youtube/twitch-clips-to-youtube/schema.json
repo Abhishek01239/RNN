@@ -519,8 +519,9 @@
     {
       "key": "made_for_kids",
       "type": "checkbox",
-      "label": "These videos are made for kids",
-      "default": false
+      "label": "My channel is for small children",
+      "default": false,
+      "help": "Most channels leave this off. YouTube turns off comments and personal ads on videos made for children."
     },
     {
       "key": "have_permission",

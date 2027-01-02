@@ -32,7 +32,7 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
   }, [existing, fields, logins]);
   const [picked, setValues] = useState<Record<string, unknown>>(start), [secrets, setSecrets] = useState<Record<string, SecretInput>>(() => (existing ? {} : Object.fromEntries(fields.filter((f) => isSecret(f) && logins[f.integration ?? ""]?.account).map((f) => [f.key, { saved: true as const }]))));
   const [name, setName] = useState(existing?.name ?? t.name), [where, setWhere] = useState<Where>("github");
-  const [schedule, setSchedule] = useState<Omit<Schedule, "timezone"> & { timezone?: string }>(existing ? (existing.cron ? { every: "custom", cron: existing.cron, timezone: existing.timezone } : { every: "manual", timezone: existing.timezone }) : { every: t.schedule ? t.defaultSchedule : "manual", time: "09:00", weekday: 1 });
+  const [schedule, setSchedule] = useState<Omit<Schedule, "timezone"> & { timezone?: string }>(existing ? (existing.cron ? { every: "custom", cron: existing.cron, timezone: existing.timezone } : { every: "manual", timezone: existing.timezone }) : { every: t.schedule ? t.defaultSchedule : "manual", time: "09:20", weekday: 1 });
   const [repos, setRepos] = useState<{ name: string; private: boolean }[] | null>(null), [repoError, setRepoError] = useState("");
   const chosen = useRef(false); // the list may load after the user has already picked
   const [mode, setMode] = useState<"create" | "existing">("create"), [repo, setRepo] = useState(""), [newRepo, setNewRepo] = useState("my-automations"), [isPrivate, setPrivate] = useState(true);
@@ -130,15 +130,15 @@ export function DeployForm({ template: t, fields, signedIn, githubReady, connect
 
       <section className="space-y-5"><h2 className="text-xl">Schedule</h2>
         {!t.schedule ? <p className="text-soft">This automation runs only when you start it.</p> : <>
-          <Row id="f-schedule" label="How often" error={errors.schedule}>{(p) => <select {...p} className="input" value={schedule.every} onChange={(e) => { const every = e.target.value as ScheduleName; setSchedule((s) => ({ ...s, every, cron: every === "custom" ? s.cron ?? cron ?? "0 9 * * *" : undefined, time: s.time ?? "09:00", weekday: s.weekday ?? 1 })); }}>{Object.entries(SCHEDULE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}</Row>
+          <Row id="f-schedule" label="How often" error={errors.schedule}>{(p) => <select {...p} className="input" value={schedule.every} onChange={(e) => { const every = e.target.value as ScheduleName; setSchedule((s) => ({ ...s, every, cron: every === "custom" ? s.cron ?? cron ?? "20 9 * * *" : undefined, time: s.time ?? "09:20", weekday: s.weekday ?? 1 })); }}>{Object.entries(SCHEDULE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}</Row>
           {schedule.every !== "manual" && <div className="grid gap-5 sm:grid-cols-2">
             {schedule.every === "weekly" && <Row id="f-weekday" label="Day">{(p) => <select {...p} className="input" value={schedule.weekday ?? 1} onChange={(e) => setSchedule((s) => ({ ...s, weekday: Number(e.target.value) }))}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>}</Row>}
-            {(schedule.every === "daily" || schedule.every === "weekly") && <Row id="f-time" label="Time">{(p) => <input {...p} type="time" className="input" value={schedule.time ?? "09:00"} onChange={(e) => setSchedule((s) => ({ ...s, time: e.target.value }))} />}</Row>}
+            {(schedule.every === "daily" || schedule.every === "weekly") && <Row id="f-time" label="Time">{(p) => <input {...p} type="time" className="input" value={schedule.time ?? "09:20"} onChange={(e) => setSchedule((s) => ({ ...s, time: e.target.value }))} />}</Row>}
             {schedule.every === "custom" && <Row id="f-cron" label="Cron schedule" help="Minute, hour, day, month, weekday">{(p) => <input {...p} className="input font-mono" value={schedule.cron ?? ""} onChange={(e) => setSchedule((s) => ({ ...s, cron: e.target.value }))} />}</Row>}
             <Row id="f-zone" label="Time zone">{(p) => <><input {...p} list="zones" className="input" value={full.timezone} onChange={(e) => setSchedule((s) => ({ ...s, timezone: e.target.value }))} /><datalist id="zones">{["UTC", ...Intl.supportedValuesOf("timeZone").map(currentZone)].map((z) => <option key={z} value={z} />)}</datalist></>}</Row>
           </div>}
           {cron && !scheduleProblem(full) && <p>Runs: <strong>{describeCron(cron, full.timezone)}</strong></p>}
-          {where === "github" && minutes > 0 && <p className="text-soft">Uses about {minutes.toLocaleString("en")} GitHub Actions minutes per month. Free GitHub accounts include 2,000 for private repositories. GitHub may start runs a few minutes late.</p>}
+          {where === "github" && minutes > 0 && <p className="text-soft">Uses about {minutes.toLocaleString("en")} GitHub Actions minutes per month. Free GitHub accounts include 2,000 for private repositories. GitHub can start runs late, sometimes by hours. Times on the full hour are the busiest.</p>}
           {where === "github" && minutes > 2000 && isPrivate && <Notice tone="warn">This schedule is likely to use more than the free 2,000 minutes. GitHub stops running private workflows at the limit unless you allow paid use.</Notice>}
         </>}
       </section>

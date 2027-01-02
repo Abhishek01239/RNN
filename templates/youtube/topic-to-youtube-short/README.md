@@ -47,7 +47,7 @@ Picks a topic, writes a script from its Wikipedia article, checks the facts, spe
 | `ai_api_key` | AI API key | secret | Yes, if shown |
 | `visibility` | Visibility | select | No |
 | `hours_between` | Hours between videos | number | No |
-| `made_for_kids` | These videos are made for kids | checkbox | No |
+| `made_for_kids` | My channel is for small children | checkbox | No |
 
 Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`, `SECRET_AI_API_KEY`.
 
@@ -97,6 +97,7 @@ Open Integrations on the site and log in to YouTube again. You do not have to re
 
 ## Versions
 
+- 1.2.0 (2027-01-02): Finds photos without Wikimedia's search, which was too busy for GitHub's computers. Checks for photos before it writes the script.
 - 1.1.0 (2027-01-01): Real photos from Wikimedia Commons instead of stock videos, so no key is needed anywhere.
 - 1.0.0 (2027-01-01): First release.
 

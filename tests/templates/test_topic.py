@@ -31,34 +31,48 @@ def world_text(w):
 @pytest.fixture
 def world(server, monkeypatch):
     """Articles, photos, an AI that invents one line, and YouTube."""
-    w = types.SimpleNamespace(articles={"Wow! signal": [], "Magnetar": [], "Ravi Kumar": ["Category:Living people"]}, asked=[], uploads=[], found={}, related=["Ravi Kumar", "1970 massacre", "Magnetar"], lines=7, unproven=set(), busy=2)
+    w = types.SimpleNamespace(articles={"Wow! signal": [], "Magnetar": [], "Ravi Kumar": ["Category:Living people"]}, asked=[], uploads=[], related=["Ravi Kumar", "1970 massacre", "Magnetar"], lines=7, unproven=set(), busy=2, searches=0, own=2, category=4)
     shot = lambda size: (lambda b: (Image.effect_mandelbrot(size, (-2, -1.5, 1, 1.5), 60).convert("RGB").save(b, "JPEG"), b.getvalue())[1])(io.BytesIO())
     wide, tall = shot((1200, 800)), shot((1000, 1500))
 
     def wiki(call):
         q = {k: v[0] for k, v in parse_qs(call["query"]).items()}
         assert "AutoFlow" in call["headers"]["User-Agent"]
-        if "gsrsearch" in q:
-            return {"query": {"pages": [{"title": t, "index": i} for i, t in enumerate(w.related)]}}
+        if "gsrsearch" in q:  # what GitHub's computers really get
+            w.searches += 1
+            return {"error": {"code": "cirrussearch-too-busy-error"}}
+        if q.get("generator") == "images":  # mostly photos that may not be used
+            return {"query": {"pages": [photo(1, "CC BY-SA 4.0"), photo(2, "Fair use"), *(photo(i, "CC0") for i in range(3, 3 + w.own))]}}
+        if q.get("generator") == "links" and q["prop"] == "info":
+            return {"query": {"pages": [{"title": t, "length": 50000} for t in w.related] + [{"title": "Tiny", "length": 900}, {"title": "1977", "length": 90000}]}}
+        if q.get("generator") == "links":
+            part = [{"title": "Ohio", "pageimage": "Near_31.jpg"}, {"title": "Astronomer (job)", "pageimage": "Near_32.jpg"}] if "gplcontinue" in q else [{"title": "Radio telescope", "pageimage": "Near_30.jpg"}, {"title": "Not mentioned anywhere", "pageimage": "Near_39.jpg"}, {"title": "Chain"}]
+            return {"query": {"pages": part}, **({} if "gplcontinue" in q else {"continue": {"gplcontinue": "x|y", "continue": "gplcontinue||"}})}
         title = q["titles"]
         if title not in w.articles:
             return {"query": {"pages": [{"title": title, "missing": True}]}}
         return {"query": {"pages": [{"title": title, "extract": world_text(w), "fullurl": "https://en.wikipedia.org/wiki/" + title.replace(" ", "_"), "categories": [{"title": c} for c in w.articles[title]]}]}}
 
+    def photo(i, licence="CC BY 2.0", title="", mime="image/jpeg", **meta):
+        title = title or f"File:Sky {i}.jpg"
+        return {"title": title, "imageinfo": [{"width": 3000, "height": 2000, "mime": mime, "url": server.url + "/big.jpg", "thumburl": server.url + ("/wide.jpg" if i % 2 else "/tall.jpg"), "descriptionurl": "https://commons.wikimedia.org/wiki/" + title.replace(" ", "_"),
+                "extmetadata": {k: {"value": v} for k, v in {"LicenseShortName": licence, "Artist": f'<a href="x">Maker &amp; Co {i}</a>', "Restrictions": "", **meta}.items()}}]}
+
     def commons(call):
         q = {k: v[0] for k, v in parse_qs(call["query"]).items()}
+        assert "AutoFlow" in call["headers"]["User-Agent"]
         w.busy -= 1
-        if w.busy >= 0:
+        if w.busy >= 0 or "gsrsearch" in q:
             return {"error": {"code": "cirrussearch-too-busy-error"}}
-        assert "AutoFlow" in call["headers"]["User-Agent"] and "haslicense:unrestricted|attribution" in q["gsrsearch"]
-        words = q["gsrsearch"].split(" filetype")[0]
-        n = w.found.setdefault(words, 100 * (len(w.found) + 1))
-
-        def page(i, licence="CC BY 2.0", title="File:Sky.jpg", mime="image/jpeg", **meta):
-            return {"pageid": n + i, "title": title, "index": i, "imageinfo": [{"width": 3000, "height": 2000, "mime": mime, "url": server.url + "/big.jpg", "thumburl": server.url + ("/wide.jpg" if i % 2 else "/tall.jpg"),
-                    "extmetadata": {k: {"value": v} for k, v in {"LicenseShortName": licence, "Artist": f'<a href="x">Maker &amp; Co {n + i}</a>', "Restrictions": "", **meta}.items()}}]}
-        bad = [page(1, "CC BY-SA 4.0"), page(2, "CC BY-NC 2.0"), page(3, title="File:Map of the sky.png"), page(4, mime="image/svg+xml"), page(5, Restrictions="trademarked"), page(6, Categories="Nude people|Sky")]
-        return {"query": {"pages": [] if "nothing" in words else [*bad, *(page(i, "CC0" if i % 3 else "CC BY 2.0") for i in range(7, 20))]}}
+        if q.get("list") == "categorymembers":
+            return {"query": {"categorymembers": [{"title": "Category:Radio signals"}, {"title": "Category:Maps of signals"}]}}
+        if q.get("generator") == "categorymembers":
+            assert "Maps" not in q["gcmtitle"]
+            if q["gcmtitle"] != "Category:Radio signals":
+                return {"query": {"pages": []}}
+            bad = [photo(11, "CC BY-SA 4.0"), photo(12, "CC BY-NC 2.0"), photo(13, title="File:Map of the sky.png"), photo(14, mime="image/svg+xml"), photo(15, Restrictions="trademarked"), photo(16, Categories="Nude people|Sky")]
+            return {"query": {"pages": [*bad, *(photo(i) for i in range(20, 20 + w.category))]}}
+        return {"query": {"pages": [photo(int(re.search(r"\d+", t)[0]), title=t.replace("_", " ")) for t in q["titles"].split("|")]}}
 
     def ai(call):
         text = json.loads(call["body"])["messages"]
@@ -113,10 +127,11 @@ def test_topic_becomes_a_short(deploy, server, world, tmp_path):
     (up,) = world.uploads
     s = up["snippet"]
     assert s["title"] == "A signal that never came back #shorts" and up["status"]["privacyStatus"] == "private"
-    for part in ("https://en.wikipedia.org/wiki/Wow!_signal", "CC BY-SA 4.0", "Photos from Wikimedia Commons, cropped", "Maker & Co", "CC BY 2.0: https://commons.wikimedia.org/?curid=", "Written and voiced with AI", "#shorts"):
+    for part in ("https://en.wikipedia.org/wiki/Wow!_signal", "CC BY-SA 4.0", "Photos, cropped", "Maker & Co", "CC BY 2.0: https://commons.wikimedia.org/wiki/File:", "Written and voiced with AI", "#shorts"):
         assert part in s["description"]
-    shown = {int(x) % 100 for x in re.findall(r"curid=(\d+)", s["description"])}
-    assert len(shown) >= 2 and min(shown) >= 7 and "CC BY-SA 4.0: https://commons" not in s["description"] and "Wikipedia is busy" in out
+    shown = {int(x) for x in re.findall(r"File:(?:Sky|Near)_(\d+)\.jpg", s["description"])}
+    assert len(shown) == 7 and shown <= {3, 4, 20, 21, 22, 23, 30, 31, 32} and {30, 31} & shown  # only free ones, and also of what the text mentions
+    assert "Wikipedia is busy" in out and world.searches == 0
     assert "Fact check changed: 'Aliens from Mars" in out and world.voice == ("af_heart", "en-us")
     assert not any(k in out for k in ("ai-key-123", "yt-refresh"))
     (file,) = (run.folder / "output").glob("*.mp4")
@@ -136,8 +151,14 @@ def test_next_topics_are_related_new_and_suitable(deploy, server, world):
     assert code == 0 and "Topic: Magnetar" in out and len(world.uploads) == 2
     asked = {parse_qs(c["query"]).get("titles", [""])[0] for c in server.calls if c["path"] == "/wiki"}
     assert "Ravi Kumar" in asked and "1970 massacre" not in asked
-    footage = json.loads((run.folder / "state.json").read_text())["footage"]
-    assert len(footage) == len(set(footage)) == 12  # no photo twice, and the line about Mars is left out
+    assert len(json.loads((run.folder / "state.json").read_text())["footage"]) == 12  # the line about Mars is left out
+
+
+def test_a_topic_without_photos_costs_no_script(deploy, server, world):
+    world.own = world.category = 0
+    run = deployed(deploy, config(server), {**SECRETS, "ai_api_key": "k-123456"})
+    code, out = run()
+    assert code == 0 and "too few free photos" in out and not world.asked and not world.uploads
 
 
 def test_unprovable_scripts_are_not_published(deploy, server, world):

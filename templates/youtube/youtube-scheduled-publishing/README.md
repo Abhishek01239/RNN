@@ -30,7 +30,7 @@ Reads a CSV list of videos, uploads each as private and lets YouTube publish it 
 | `youtube_refresh_token` | YouTube refresh token | secret | Yes, if shown |
 | `queue_url` | Link to the video list (CSV) | text | Yes |
 | `max_per_run` | Videos per run | number | No |
-| `made_for_kids` | These videos are made for kids | checkbox | No |
+| `made_for_kids` | My channel is for small children | checkbox | No |
 
 Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`.
 

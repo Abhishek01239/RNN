@@ -111,7 +111,7 @@ def main():
     visibility, gap = str(cfg.get("visibility") or "private"), max(1, min(12, int(cfg.get("hours_between") or 4)))
     used, done = state.data.setdefault("footage", []), []
     try:
-        for _ in range(left + 3):  # a few spare tries, for articles that do not work out
+        for _ in range(left + 8):  # a few spare tries, for articles that do not work out
             if left <= 0:
                 break
             found = next_article(lines(cfg.get("topics")), TOPICS.get(niche, []), own_niche, lambda t: state.seen(t.lower()))
@@ -120,9 +120,16 @@ def main():
                 break
             source, topic = found
             log(f"Topic: {source['title']}")
+            count = LINES.get(str(cfg.get("length")), 10)
+            album = photos.Photos(source, own_niche or niche, used)  # before the script, which takes minutes
+            if not album.enough(count):
+                log("There are too few free photos of this topic, so the next one is tried.")
+                for name in {topic.lower(), source["title"].lower()}:
+                    state.mark(name)
+                continue
             choices = learning.choose(mind) if learns else {"hook": "surprise", "headline_font": "luckiest", "caption_font": "luckiest", "headline": "start"}
             with Writer(cfg) as ai:
-                script, title, about, tags = write(ai, cfg, source, choices["hook"], LINES.get(str(cfg.get("length")), 10))
+                script, title, about, tags = write(ai, cfg, source, choices["hook"], count)
             for name in {topic.lower(), source["title"].lower()}:  # also when it is skipped, so a poor article is not tried every day
                 state.mark(name)
             if len(script) < 5:
@@ -132,9 +139,9 @@ def main():
             with tempfile.TemporaryDirectory(dir=BASE) as tmp:
                 folder = Path(tmp)
                 seconds, words = narrate([s for s, _ in script], folder / "voice.wav", str(cfg.get("voice") or "af_heart"))
-                album, scenes, shown = photos.Photos(source["title"], own_niche or niche, used), [], []
-                for i, (_, search) in enumerate(script):
-                    photo = album.pick(i, search)
+                scenes, shown = [], []
+                for i, (say, search) in enumerate(script):
+                    photo = album.pick(i, f"{say} {search}")
                     shown.append(photo)
                     scenes.append((photos.save(photo, folder / f"photo{i}.img"), seconds[i]))
                 used += [p["id"] for p in shown]

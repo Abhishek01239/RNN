@@ -50,7 +50,7 @@ export function workflowYaml(t: Template, target: Target, dir: string, secretKey
     "jobs:", "  run:", "    runs-on: ubuntu-24.04", `    timeout-minutes: ${meta.runtime.estimated_minutes >= 15 ? 150 : 30}`,
     "    defaults:", "      run:", `        working-directory: ${dir}`,
     "    steps:",
-    `      - uses: ${ACTIONS.checkout}`, ...(meta.persist_state ? [] : ["        with:", "          persist-credentials: false"]),
+    `      - uses: ${ACTIONS.checkout}`, "        with:", ...(meta.persist_state ? ["          ref: ${{ github.ref_name }} # the newest state, also when this run waited for another"] : ["          persist-credentials: false"]),
     `      - uses: ${ACTIONS.python}`, "        with:", `          python-version: "${meta.runtime.version}"`,
     "          cache: pip", `          cache-dependency-path: ${dir}/requirements.txt`,
     ...(meta.models ? [`      - uses: ${ACTIONS.cache}`, "        with:", `          path: ${dir}/models`, `          key: models-${meta.models}`] : []),

@@ -68,7 +68,7 @@ Takes the best new clips of your Twitch channels, or videos from your Google Dri
 | `ai_api_key` | AI API key | secret | Yes, if shown |
 | `visibility` | Visibility | select | No |
 | `hours_between` | Hours between videos | number | No |
-| `made_for_kids` | These videos are made for kids | checkbox | No |
+| `made_for_kids` | My channel is for small children | checkbox | No |
 | `have_permission` | I own these clips or have the streamer's permission to upload them | checkbox | Yes |
 
 Secrets are never written to `config.json`. The code reads them from environment variables: `SECRET_TWITCH_CLIENT_ID`, `SECRET_TWITCH_CLIENT_SECRET`, `SECRET_TWITCH_REFRESH_TOKEN`, `SECRET_DRIVE_CLIENT_ID`, `SECRET_DRIVE_CLIENT_SECRET`, `SECRET_DRIVE_REFRESH_TOKEN`, `SECRET_YOUTUBE_CLIENT_ID`, `SECRET_YOUTUBE_CLIENT_SECRET`, `SECRET_YOUTUBE_REFRESH_TOKEN`, `SECRET_AI_API_KEY`.
