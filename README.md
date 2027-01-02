@@ -7,6 +7,8 @@ A website where people choose a ready-made automation, fill in a form and deploy
 - Docker and source downloads that need no account
 - Dashboard, saved connections, community submissions with review, admin area and 13 guides
 
+**Working on the design?** Read [DESIGN.md](DESIGN.md). It shows which file holds each page, colour and button.
+
 ## Try it in two minutes
 
 You need Node.js 20.9 or newer.
